@@ -175,7 +175,7 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
                 reason.append("revenue exceeded AED 3,000,000 in a previous tax period, so the relief is lost permanently")
             if not period_ok:
                 reason.append(f"period ends after {r_sbr['effective_to']}")
-            res.flag(Flag("sbr_not_available", "attention", "Small Business Relief not available", "; ".join(reason).capitalize() + ".",
+            res.flag(Flag("sbr_not_available", "attention", "Small Business Relief not available", (lambda r: r[:1].upper() + r[1:])("; ".join(reason)) + ".",
                           "Oblique can review whether a prior-period election was validly made and the consequences of exceeding the threshold."))
 
     if regime == "standard" and inp.is_free_zone_person and inp.elect_qfzp:

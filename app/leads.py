@@ -59,6 +59,7 @@ class LeadContext(BaseModel):
     page_url: str = Field("", max_length=2000)
     source: str = Field("", max_length=80, description="utm_source captured on arrival, e.g. website, game, linkedin")
     shared_inputs: bool = Field(True, description="Whether the visitor chose to attach calculation inputs")
+    lang: Literal["en", "ar"] = Field("en", description="Language of the page the visitor was on; the working paper follows it where an Arabic paper exists")
 
 
 class LeadInput(BaseModel):

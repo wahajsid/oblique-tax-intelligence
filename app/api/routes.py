@@ -8,7 +8,7 @@ import os
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Any
+from typing import Any, Literal
 
 from app import events, leads, pdf
 
@@ -116,8 +116,9 @@ def _client_ip(request: Request) -> str:
     return (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "unknown"))
 
 
-def _pdf_filename(calculator: str) -> str:
-    return f"oblique-working-paper-{calculator.replace('_', '-')}.pdf"
+def _pdf_filename(calculator: str, lang: str = "en") -> str:
+    ar = lang == "ar" and calculator in pdf.AR_CALCULATORS and pdf.arabic_available()
+    return f"oblique-working-paper-{calculator.replace('_', '-')}{'-ar' if ar else ''}.pdf"
 
 
 @router.get("/services")
@@ -147,14 +148,14 @@ def create_lead(body: leads.LeadInput, request: Request) -> dict:
     summary = f"Enquiry via {body.context.calculator}"
     if body.context.calculator in pdf.REGISTRY and body.context.shared_inputs and body.context.inputs:
         try:
-            pdf_bytes, result = pdf.render_pdf(body.context.calculator, body.context.inputs, source_url=body.context.page_url, prepared_for=record["name"])
+            pdf_bytes, result = pdf.render_pdf(body.context.calculator, body.context.inputs, source_url=body.context.page_url, prepared_for=record["name"], lang=body.context.lang)
             summary = f"{pdf.REGISTRY[body.context.calculator][2]} working paper requested"
             if result.get("outcome"):
                 summary += f" (outcome: {result['outcome']})"
         except Exception as exc:  # noqa: BLE001 - a bad context must not block the enquiry itself
             summary += f" (working paper could not be generated: {type(exc).__name__})"
     try:
-        delivery = leads.deliver(record, summary, pdf_bytes, _pdf_filename(body.context.calculator))
+        delivery = leads.deliver(record, summary, pdf_bytes, _pdf_filename(body.context.calculator, body.context.lang))
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail="We could not record your enquiry right now. Please email info@obliqueconsult.com.") from exc
     return {"status": "received", "lead_id": record["id"], "pdf_token": leads.pdf_token(record["id"]) if pdf_bytes else None, "delivery": delivery, "booking_url": "https://calendly.com/alina-obliqueconsult/30min",
@@ -167,6 +168,7 @@ class PdfRequest(BaseModel):
     inputs: dict[str, Any] = Field(default_factory=dict)
     page_url: str = Field("", max_length=2000)
     token: str | None = Field(None, max_length=120)
+    lang: Literal["en", "ar"] = "en"
 
 
 @router.post("/pdf", responses={200: {"content": {"application/pdf": {}}}})
@@ -175,13 +177,13 @@ def working_paper(body: PdfRequest) -> Response:
     if leads.enabled() and not (body.token and leads.verify_pdf_token(body.token)):
         raise HTTPException(status_code=403, detail="The PDF working paper is sent after the short enquiry form. The on-screen result stays free.")
     try:
-        data, _ = pdf.render_pdf(body.calculator, body.inputs, source_url=body.page_url)
+        data, _ = pdf.render_pdf(body.calculator, body.inputs, source_url=body.page_url, lang=body.lang)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:  # pydantic validation of inputs
         raise HTTPException(status_code=422, detail=f"Could not recompute the working paper: {type(exc).__name__}") from exc
     return Response(content=data, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{_pdf_filename(body.calculator)}"', "Cache-Control": "no-store"})
+                    headers={"Content-Disposition": f'attachment; filename="{_pdf_filename(body.calculator, body.lang)}"', "Cache-Control": "no-store"})
 
 
 @router.post("/event", status_code=202)

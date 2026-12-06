@@ -234,9 +234,9 @@ window.track = function (name, extra, leaving) {
   }
   async function fetchPdf(ctx, token) {
     const r = await fetch('/api/v1/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-      body: JSON.stringify({ calculator: ctx.calculator, inputs: ctx.inputs, page_url: location.href, token: token || null }) });
+      body: JSON.stringify({ calculator: ctx.calculator, inputs: ctx.inputs, page_url: location.href, token: token || null, lang: document.documentElement.lang === 'ar' ? 'ar' : 'en' }) });
     if (!r.ok) { let d = ''; try { d = (await r.json()).detail; } catch (e) {} throw new Error(typeof d === 'string' ? d : 'The working paper could not be generated.'); }
-    download(await r.blob(), (ctx.downloadName || ('oblique-working-paper-' + ctx.calculator)).replace(/_/g, '-'));
+    download(await r.blob(), (ctx.downloadName || ('oblique-working-paper-' + ctx.calculator)).replace(/_/g, '-') + (document.documentElement.lang === 'ar' ? '-ar' : ''));
   }
   function openModal() {
     const m = $('lead-modal'); if (!m) return;
@@ -290,7 +290,7 @@ window.track = function (name, extra, leaving) {
         profile: f.get('profile') || 'business',
         consent_contact: !!f.get('consent_contact'), consent_marketing: !!f.get('consent_marketing'), consent_version: config.consent_version,
         service: pending.service || '',
-        context: { calculator: pending.calculator, inputs: (f.get('share_inputs') || pending.interest !== 'expert_review') ? pending.inputs : {}, shared_inputs: !!(f.get('share_inputs') || pending.interest !== 'expert_review'), page_url: location.href.split('#')[0], source: (sessionStorage.getItem('utm_source') || '') }, website: f.get('website') || '', turnstile_token: window.turnstileToken('lead-turnstile') };
+        context: { calculator: pending.calculator, inputs: (f.get('share_inputs') || pending.interest !== 'expert_review') ? pending.inputs : {}, shared_inputs: !!(f.get('share_inputs') || pending.interest !== 'expert_review'), page_url: location.href.split('#')[0], source: (sessionStorage.getItem('utm_source') || ''), lang: document.documentElement.lang === 'ar' ? 'ar' : 'en' }, website: f.get('website') || '', turnstile_token: window.turnstileToken('lead-turnstile') };
       try {
         const r = await fetch('/api/v1/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', body: JSON.stringify(body) });
         const j = await r.json();

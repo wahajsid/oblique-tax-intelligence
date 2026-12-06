@@ -263,3 +263,47 @@ def test_hk_2026_27_and_india_2026_27_metadata():
     assert rules["IN"]["tax_year"].startswith("Tax year 2026-27")
     r = personal_tax.calculate(personal_tax.PersonalTaxInput(country="HK", gross_income=Decimal(600_000))).as_dict()
     assert not any("one-off" in s["label"] for s in r["trace"])
+
+
+# ------------------------------------------------------------------ Arabic working paper ----
+AR_CASES = [
+    ("uae_corporate_tax", {"accounting_profit": 2000000, "revenue": 20000000, "is_free_zone_person": True, "elect_qfzp": True, "qualifying_income": 1000000,
+                           "non_qualifying_revenue": 6000000, "brought_forward_losses": 100000, "net_interest_expense": 900000, "tax_ebitda": 2000000}),
+    ("uae_corporate_tax", {"accounting_profit": 400000, "revenue": 2400000, "elect_small_business_relief": True, "prior_periods_within_threshold": "unknown"}),
+    ("vat", {"jurisdiction": "SA", "mode": "return", "standard_rated_sales": 2000000, "exempt_sales": 500000, "standard_rated_purchases": 1200000, "annual_taxable_supplies": 400000}),
+    ("ksa_zakat_income_tax", {"share_capital": 2000000, "book_net_profit": 500000, "current_liabilities": 3000000, "deducted_current_assets": 1200000, "net_fixed_assets": 1000000,
+                              "total_current_assets": 2500000, "long_term_liabilities": 4000000, "total_non_current_assets": 3000000, "equity_year_end": 1800000, "saudi_gcc_ownership_pct": 60}),
+    ("ksa_withholding_tax", {"payments": [{"category": "royalties", "amount": 400000, "treaty_rate": 0.075}, {"category": "technical_consulting", "amount": 300000, "grossed_up": True}]}),
+    ("tax_exposure_diagnostic", {"profile": "personal", "answers": {"deadline": "yes", "cross_border": "yes", "residency": "unknown", "eligibility": "yes", "records": "no"}}),
+]
+
+
+@pytest.mark.parametrize("calculator,inputs", AR_CASES)
+def test_arabic_working_paper_renders_fully_translated(calculator, inputs):
+    assert pdf.arabic_available()
+    missed: list = []
+    data, res = pdf.render_pdf(calculator, inputs, lang="ar", missed=missed, prepared_for="QA")
+    assert data[:5] == b"%PDF-" and len(data) > 8000
+    assert b"IBMPlexSansArabic" in data or b"PlexSansArabic" in data          # the Arabic face is embedded
+    assert missed == [], f"untranslated in the Arabic paper: {sorted(set(missed))[:5]}"
+    en, _ = pdf.render_pdf(calculator, inputs, prepared_for="QA")
+    assert b"PlexSansArabic" not in en                                         # the English paper is untouched
+
+
+def test_arabic_paper_falls_back_to_english_where_no_arabic_page_exists():
+    data, _ = pdf.render_pdf("move_to_uae", {"origin": "GB", "gross_income": 75000}, lang="ar")
+    assert data[:5] == b"%PDF-" and b"PlexSansArabic" not in data
+
+
+def test_bracket_mirroring_follows_direction():
+    assert pdf._mirror_brackets("يخصم: أرباح (أساس التحقق)") == "يخصم: أرباح )أساس التحقق("          # Arabic inside: mirrored
+    assert pdf._mirror_brackets("المادة 29(2)(ب)") == "المادة 29)2()ب("                                  # digits inside an Arabic line: mirrored
+    assert pdf._mirror_brackets("min(100,000, 75% x 2,055,000)") == "min(100,000, 75% x 2,055,000)"     # Latin run: untouched
+
+
+def test_pdf_api_accepts_language_and_names_the_file(no_sink):
+    r = client.post("/api/v1/pdf", json={"calculator": "vat", "inputs": {"jurisdiction": "AE", "mode": "add_vat", "amount": 1000}, "lang": "ar"})
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and "vat-ar.pdf" in r.headers["content-disposition"]
+    r = client.post("/api/v1/pdf", json={"calculator": "vat", "inputs": {"jurisdiction": "AE", "mode": "add_vat", "amount": 1000}})
+    assert "vat.pdf" in r.headers["content-disposition"]
+    assert client.post("/api/v1/pdf", json={"calculator": "vat", "inputs": {}, "lang": "fr"}).status_code == 422

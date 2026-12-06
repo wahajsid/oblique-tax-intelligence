@@ -24,7 +24,7 @@ The results badge shows the worst status among the rules a calculation used. `en
 6. **Security.** Move inline scripts to files and drop `'unsafe-inline'` from the CSP; add rate limiting and a streaming body cap at the proxy; dependency lockfile and vulnerability scan; independent test.
 7. **Accessibility and browsers.** Screen-reader pass (NVDA/VoiceOver), keyboard-only run through every calculator, Safari and Firefox checks, 320 px width.
 8. **SEO switch.** Set `SITE_INDEXABLE=true`, verify robots.txt and sitemap (which now carries hreflang pairs for the Arabic pages), add per-page `dateModified`, register Search Console.
-8a. **Arabic review.** An Arabic-speaking member of the tax team reads `app/i18n/ar.json` (about 590 strings) for terminology (ضريبة الشركات، الوعاء الزكوي، الاحتساب العكسي, etc.) and tone, then flips `_meta.reviewed_by`. Remaining English on Arabic pages: legal source references, rule descriptions and source citations in the rules panel, and the PDF working paper.
+8a. **Arabic review.** An Arabic-speaking member of the tax team reads `app/i18n/ar.json` (about 590 strings) for terminology (ضريبة الشركات، الوعاء الزكوي، الاحتساب العكسي, etc.) and tone, then flips `_meta.reviewed_by`. Remaining English on Arabic pages: legal source references and rule descriptions in the rules panel. The PDF working paper is Arabic for the five tools that have an Arabic page (same catalogue, so the review covers both).
 9. **Analytics.** If added, first-party and cookieless, with calculator-level events; update the privacy page.
 10. **Hosting.** Behind obliqueconsult.com (`/tax-intelligence` path or subdomain) with HTTPS, HSTS and the headers above preserved by the proxy.
 
