@@ -80,6 +80,7 @@ window.track = function (name, extra, leaving) {
     document.getElementById('tiles').innerHTML = tiles.map((t, i) =>
       `<div class="tile ${i === 0 ? 'hero-tile' : ''}"><div class="k">${esc(tr(t[0]))}</div><div class="v">${esc(tr(t[1]))}</div></div>`).join('');
 
+    if (window.renderDeadlines) window.renderDeadlines(res.deadlines || [], res);
     document.getElementById('flags').innerHTML = (res.flags || []).filter(f => f.code !== 'review_required').map(f =>
       `<div class="flag ${f.severity}"><b>${esc(tr(f.title))}</b>${esc(tr(f.detail))}${f.advisory_hook ? `<span class="hook">→ ${esc(tr(f.advisory_hook))}</span>` : ''}</div>`).join('');
 
@@ -185,7 +186,7 @@ window.track = function (name, extra, leaving) {
     document.getElementById('btn-copy')?.addEventListener('click', (e) => { navigator.clipboard.writeText(document.getElementById('results').dataset.json || ''); e.target.textContent = tr('Copied'); setTimeout(() => e.target.textContent = tr('Copy JSON'), 1500); });
     document.getElementById('btn-print')?.addEventListener('click', () => window.print());
     document.getElementById('btn-link')?.addEventListener('click', (e) => {
-      const url = deepLink(form, cfg); navigator.clipboard.writeText(url); history.replaceState(null, '', url); if (window.track) window.track('link_copied');
+      const url = deepLink(form, cfg); try { navigator.clipboard.writeText(url).catch(() => {}); } catch (err) {} history.replaceState(null, '', url); if (window.track) window.track('link_copied');
       e.target.textContent = tr('Link copied'); setTimeout(() => e.target.textContent = tr('Copy link'), 1500);
     });
     document.getElementById('btn-download')?.addEventListener('click', () => {
@@ -297,7 +298,7 @@ window.track = function (name, extra, leaving) {
         if (!r.ok) { err.textContent = typeof j.detail === 'string' ? j.detail : (j.detail || []).map(d => `${d.field}: ${d.message}`).join('; '); return; }
         if (j.pdf_token) await fetchPdf(pending, j.pdf_token);
         form.hidden = true; const ok = $('lead-success'); ok.hidden = false; if (window.track) window.track('enquiry_sent', { detail: pending.service || '' });
-        ok.innerHTML = `${esc(j.message || 'Thank you.')}${j.pdf_token ? ' ' + tr('Your PDF is downloading.') : ''}<br><a href="${esc(j.booking_url || '#')}" target="_blank" rel="noopener">${tr('Prefer to pick a time now? Book a free 30-minute call →')}</a>`;
+        ok.innerHTML = `${tr(j.emailed ? 'Thank you. A copy is on its way to your inbox.' : 'Thank you. We will be in touch by email.')}${j.pdf_token ? ' ' + tr('Your PDF is downloading.') : ''}<br><a href="${esc(j.booking_url || '#')}" target="_blank" rel="noopener">${tr('Prefer to pick a time now? Book a free 30-minute call →')}</a>`;
         setTimeout(closeModal, 9000);
       } catch (ex) { err.textContent = ex.message || 'Something went wrong. Nothing was saved.'; }
       finally { btn.disabled = false; btn.textContent = label; form.removeAttribute('aria-busy'); }
@@ -449,4 +450,50 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (h.includes('play.obliqueconsult.com')) window.track('game_clicked', null, leaving);
     });
   });
+})();
+
+/* ---- Filing deadlines: date, days left, calendar file and Google Calendar link. Built in the browser; nothing is sent. ---- */
+(function () {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ymd = (iso, addDays) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + (addDays || 0)); return d.toISOString().slice(0, 10).replace(/-/g, ''); };
+  const pretty = (iso) => new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar-AE-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const fold = (line) => { const out = []; let l = line; while (l.length > 73) { out.push(l.slice(0, 73)); l = ' ' + l.slice(73); } out.push(l); return out.join('\r\n'); };
+  function details(d) {
+    const booking = (document.body.dataset.booking || '') + '?utm_source=tax-tools&utm_medium=calendar-reminder';
+    return [window.tr(d.rule), d.basis ? window.tr(d.basis) : '', window.tr('A desktop estimate of the date. Confirm it on the authority\'s portal.'),
+      window.tr('Oblique Consult can prepare and file this for you. Book a free 30-minute call:') + ' ' + booking, location.origin + location.pathname].filter(Boolean).join('\n');
+  }
+  function ics(d, res) {
+    const title = window.tr(d.title) + ' ' + window.tr('due'); const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const alarm = (days) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(title), 'TRIGGER:-P' + days + 'D', 'END:VALARM'];
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Oblique Consult//Tax Intelligence//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      'UID:' + d.key + '-' + d.due_date + '-' + (res.calculator || 'tax') + '@tax.obliqueconsult.com', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + ymd(d.due_date), 'DTEND;VALUE=DATE:' + ymd(d.due_date, 1),
+      'SUMMARY:' + icsText(title), 'DESCRIPTION:' + icsText(details(d)), 'URL:' + location.origin + location.pathname, 'TRANSP:TRANSPARENT', ...alarm(30), ...alarm(7), 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+  window.buildDeadlineICS = ics;
+  window.renderDeadlines = function (list, res) {
+    const box = document.getElementById('deadlines'); if (!box) return;
+    if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+    box.hidden = false;
+    box.innerHTML = list.map((d, i) => {
+      if (!d.due_date) return `<div class="deadline"><div><span class="dl-label">${window.tr('Filing deadline')}</span><b>${esc(window.tr(d.title))}</b><p>${esc(window.tr(d.rule))} ${esc(window.tr(d.note || ''))}</p></div></div>`;
+      const days = Math.round((new Date(d.due_date + 'T00:00:00Z') - today) / 86400000);
+      const left = days < 0 ? `<span class="dl-days late">${window.tr('This date has passed')}</span>` : days === 0 ? `<span class="dl-days soon">${window.tr('Due today')}</span>`
+        : `<span class="dl-days ${days <= 30 ? 'soon' : ''}">${window.tr('{} days left').replace('{}', days)}</span>`;
+      const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(window.tr(d.title) + ' ' + window.tr('due')) + '&dates=' + ymd(d.due_date) + '/' + ymd(d.due_date, 1) + '&details=' + encodeURIComponent(details(d));
+      return `<div class="deadline${days < 0 ? ' late' : ''}"><div><span class="dl-label">${window.tr('Filing deadline')}</span><b>${esc(window.tr(d.title))}</b>
+        <span class="dl-date">${esc(pretty(d.due_date))}</span> ${left}<p>${esc(window.tr(d.rule))} <span title="${esc(window.tr(d.note || ''))}" class="hint">?</span></p></div>
+        <div class="dl-actions">${days < 0
+          ? `<a class="btn btn-dark btn-sm" href="${esc((document.body.dataset.booking || '#') + '?utm_source=tax-tools&utm_medium=late-filing')}" target="_blank" rel="noopener">${window.tr('Talk to us about a late filing')}</a>`
+          : `<button class="btn btn-ghost btn-sm" type="button" data-ics="${i}">${window.tr('Add to calendar')}</button><a class="btn btn-ghost btn-sm" href="${g}" target="_blank" rel="noopener" data-gcal="1">Google Calendar</a>`}</div></div>`;
+    }).join('');
+    box.querySelectorAll('button[data-ics]').forEach(b => b.addEventListener('click', () => {
+      const d = list[Number(b.dataset.ics)]; const blob = new Blob([ics(d, res)], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'oblique-' + d.key.replace(/_/g, '-') + '-' + d.due_date + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      if (window.track) window.track('reminder_added', { detail: d.key });
+    }));
+    box.querySelectorAll('a[data-gcal]').forEach(a => a.addEventListener('click', () => { if (window.track) window.track('reminder_added', { detail: 'google' }); }));
+  };
 })();

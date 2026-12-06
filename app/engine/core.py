@@ -10,6 +10,9 @@ Design principles (non-negotiable):
 """
 from __future__ import annotations
 
+import calendar
+from datetime import date
+
 import json
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
@@ -139,6 +142,36 @@ class Flag:
 
 
 @dataclass
+class Deadline:
+    """A statutory filing or payment date derived from the visitor's own period. due_date is ISO, or None when
+    the rule is known but the visitor gave no date to count from."""
+    key: str
+    title: str
+    due_date: str | None
+    rule: str
+    rule_id: str
+    basis: str | None = None
+    note: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {k: v for k, v in self.__dict__.items() if v is not None}
+
+
+def add_months(d: date, months: int) -> date:
+    """Calendar months after d. A month-end stays a month-end (31 Dec + 9 months = 30 Sep); other days clamp."""
+    y, m = divmod(d.month - 1 + months, 12)
+    y, m = d.year + y, m + 1
+    last = calendar.monthrange(y, m)[1]
+    was_month_end = d.day == calendar.monthrange(d.year, d.month)[1]
+    return date(y, m, last if was_month_end else min(d.day, last))
+
+
+def end_of_next_month(d: date) -> date:
+    nxt = add_months(date(d.year, d.month, 1), 1)
+    return date(nxt.year, nxt.month, calendar.monthrange(nxt.year, nxt.month)[1])
+
+
+@dataclass
 class CalculationResult:
     calculator: str
     jurisdiction: str
@@ -152,6 +185,12 @@ class CalculationResult:
     assumptions: list[str] = field(default_factory=list)
     outcome: Outcome = "ILLUSTRATIVE_ESTIMATE"
     review_reasons: list[str] = field(default_factory=list)
+    deadlines: list[Deadline] = field(default_factory=list)
+
+    def add_deadline(self, d: Deadline) -> None:
+        self.deadlines.append(d)
+        if d.rule_id and d.rule_id not in self.rules_used:
+            self.rules_used.append(d.rule_id)
 
     # ---- building ----------------------------------------------------------------
     def add(self, step: TraceStep) -> None:
@@ -234,6 +273,7 @@ class CalculationResult:
             "outputs": self.outputs,
             "trace": [s.as_dict() for s in self.trace],
             "flags": [f.as_dict() for f in self.flags],
+            "deadlines": [d.as_dict() for d in self.deadlines],
             "assumptions": self.assumptions,
             "rules": self.rule_metadata(),
             "confidence": self.confidence(),

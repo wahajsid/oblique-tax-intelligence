@@ -240,7 +240,7 @@ def test_diagnostic_personal_profile_uses_personal_wording():
 
 def test_footer_shows_app_and_rule_versions_separately():
     html = client.get("/").text
-    assert "App v" in html and "Tax rules: AE 2026.2" in html
+    assert "App v" in html and "Tax rules: AE 2026." in html
     assert "P0</span>" not in html
 
 

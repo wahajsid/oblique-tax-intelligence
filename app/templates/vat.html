@@ -27,6 +27,7 @@
     </fieldset>
     <fieldset id="ret" hidden>
       <legend>{{ t("Period figures") }} ({{ rules.currency }}, {{ t("net of VAT") }})</legend>
+      <div class="field"><label>{{ t("Period end") }} <span class="hint" title="{{ t("Used only to work out the filing deadline.") }}">?</span></label><input type="date" name="period_end" value=""></div>
       <div class="two">
         <div class="field"><label>{{ t("Standard-rated sales") }}</label><input type="number" name="standard_rated_sales" value="0" min="0" step="any"></div>
         <div class="field"><label>{{ t("Zero-rated sales") }}</label><input type="number" name="zero_rated_sales" value="0" min="0" step="any"></div>

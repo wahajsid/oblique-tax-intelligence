@@ -1,14 +1,17 @@
 """VAT calculator shared by the UAE (5%) and KSA (15%) with per-jurisdiction rules. Decimal arithmetic."""
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .core import Answer, CalculationResult, Flag, TraceStep, ZERO, load_rules, param, ratio, rule
+from .core import Answer, CalculationResult, Deadline, Flag, TraceStep, ZERO, end_of_next_month, load_rules, param, ratio, rule
 
 Jurisdiction = Literal["AE", "SA"]
+DEADLINE_NOTE = "Dates are counted from the period you entered. The authority can extend or change a deadline, and a date that falls on a weekend or public holiday may move to the next working day. Confirm on the authority's portal."
+
 SCOPE_EXCLUDED = ("place-of-supply and time-of-supply determination, designated zones, margin schemes, "
                   "capital asset scheme adjustments, bad-debt relief and tax-group registrations.")
 
@@ -27,8 +30,14 @@ class VATInput(BaseModel):
     reverse_charge_imports: Decimal = Field(ZERO, ge=0)
     blocked_input_vat: Decimal = Field(ZERO, ge=0)
     annual_taxable_supplies: Decimal | None = None
+    period_end: date | None = Field(None, description="End of the VAT period, used only to work out the return deadline")
     scope_confirmed: bool = False
     special_regime: Answer = "unknown"
+
+    @field_validator("period_end", mode="before")
+    @classmethod
+    def _blank_date(cls, v: Any) -> Any:
+        return None if v in ("", None) else v
 
     @field_validator("annual_taxable_supplies", mode="before")
     @classmethod
@@ -110,5 +119,15 @@ def calculate(inp: VATInput) -> CalculationResult:
                           f"Taxable supplies exceed {cur} {mand:,.0f}. Registration must be applied for within the statutory window; late registration penalties apply.",
                           "Oblique manages VAT registration and first-return filing."))
 
+    if inp.mode == "return":
+        r_file = rule(jur, "vat", "filing")
+        if inp.period_end:
+            due = inp.period_end + timedelta(days=28) if inp.jurisdiction == "AE" else end_of_next_month(inp.period_end)
+            how = "Due by the 28th day after the end of the tax period." if inp.jurisdiction == "AE" else "Due by the last day of the month after the end of the tax period."
+            res.add_deadline(Deadline("vat_return", "VAT return and payment", due.isoformat(), how, r_file["rule_id"], basis=f"Tax period ending {inp.period_end.isoformat()}", note=DEADLINE_NOTE))
+        else:
+            res.add_deadline(Deadline("vat_return", "VAT return and payment", None,
+                                      "Due by the 28th day after the end of the tax period." if inp.jurisdiction == "AE" else "Due by the last day of the month after the end of the tax period.",
+                                      r_file["rule_id"], note="Enter the period end to see the date."))
     res.apply_scope_gate(inp.scope_confirmed, inp.special_regime, SCOPE_EXCLUDED)
     return res

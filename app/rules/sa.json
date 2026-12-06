@@ -2,8 +2,8 @@
   "jurisdiction": "SA",
   "name": "Kingdom of Saudi Arabia",
   "currency": "SAR",
-  "ruleset_version": "2026.3",
-  "last_reviewed": "2026-11-09",
+  "ruleset_version": "2026.4",
+  "last_reviewed": "2026-12-06",
   "rules": {
     "zakat": {
       "rate": {
@@ -77,6 +77,19 @@
         "source_reference": "Implementing Regulations for Zakat Collection 1445H, Articles 20, 23(2), 25 and 29",
         "source_url": "https://zatca.gov.sa/en/RulesRegulations/Documents/ZAKAT%20COLLECTION.pdf",
         "parameters": {}
+      },
+      "filing": {
+        "rule_id": "sa.zakat.filing",
+        "description": "Zakat return and payment due within 120 days of the end of the zakat year; if that day is an official holiday, the first working day after it.",
+        "effective_from": "2024-01-01",
+        "effective_to": null,
+        "review_status": "verified_secondary",
+        "verification_note": "Read from the regulation text (Article 102(1)). Awaiting technical sign-off.",
+        "source_reference": "Implementing Regulations for Zakat Collection 1445H, Article 102",
+        "source_url": "https://zatca.gov.sa/en/RulesRegulations/Documents/ZAKAT%20COLLECTION.pdf",
+        "parameters": {
+          "days_after_year_end": 120
+        }
       }
     },
     "income_tax": {
@@ -104,6 +117,19 @@
         "source_url": "https://www2.deloitte.com/content/dam/Deloitte/global/Documents/Tax/dttl-tax-saudiarabiahighlights-2024.pdf",
         "parameters": {
           "max_offset_pct": 0.25
+        }
+      },
+      "filing": {
+        "rule_id": "sa.cit.filing",
+        "description": "Income tax return and payment due within 120 days of the end of the tax year.",
+        "effective_from": "2004-07-30",
+        "effective_to": null,
+        "review_status": "verified_secondary",
+        "verification_note": "Consistent across practitioner sources; the law text was not read line by line.",
+        "source_reference": "Income Tax Law (Royal Decree M/1 of 1425H), Art. 60",
+        "source_url": "https://taxsummaries.pwc.com/saudi-arabia/corporate/tax-administration",
+        "parameters": {
+          "days_after_year_end": 120
         }
       }
     },
@@ -161,6 +187,19 @@
             }
           }
         }
+      },
+      "filing": {
+        "rule_id": "sa.wht.filing",
+        "description": "Withholding tax is settled and the monthly form filed within the first 10 days of the month after the month of payment.",
+        "effective_from": "2004-07-30",
+        "effective_to": null,
+        "review_status": "verified_secondary",
+        "verification_note": "Consistent across practitioner sources; the law text was not read line by line.",
+        "source_reference": "Income Tax Law (Royal Decree M/1 of 1425H), Art. 68",
+        "source_url": "https://taxsummaries.pwc.com/saudi-arabia/corporate/withholding-taxes",
+        "parameters": {
+          "day_of_following_month": 10
+        }
       }
     },
     "vat": {
@@ -189,6 +228,19 @@
           "mandatory": 375000,
           "voluntary": 187500
         }
+      },
+      "filing": {
+        "rule_id": "sa.vat.filing",
+        "description": "VAT return and payment due by the last day of the month after the end of the tax period (monthly above SAR 40 million of annual supplies, otherwise quarterly).",
+        "effective_from": "2018-01-01",
+        "effective_to": null,
+        "review_status": "verified_secondary",
+        "verification_note": "Consistent across ZATCA guidance and practitioner sources; the regulation text was not read line by line.",
+        "source_reference": "VAT Implementing Regulations, Art. 62",
+        "source_url": "https://zatca.gov.sa/en/HelpCenter/FAQs/Pages/default.aspx",
+        "parameters": {
+          "end_of_following_month": true
+        }
       }
     },
     "domestic_minimum_top_up_tax": {
@@ -208,6 +260,12 @@
   },
   "reviewed_by": "Oblique Consult tax team",
   "changelog": [
+    {
+      "date": "2026-12-06",
+      "version": "2026.4",
+      "summary": "Filing deadlines added to results: zakat and income tax returns 120 days after the year end (Article 102 of the Zakat Regulations), VAT by the end of the month after the period, and withholding tax by the 10th of the month after payment. Each can be saved as a calendar reminder.",
+      "source": "Zakat Regulations 1445H, Article 102; Income Tax Law, Art. 60 and 68; VAT Implementing Regulations, Art. 62"
+    },
     {
       "date": "2026-11-09",
       "version": "2026.3",

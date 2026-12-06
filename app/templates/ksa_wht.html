@@ -16,6 +16,7 @@
       <button type="button" class="chip" data-preset="grossup" data-wht='[["technical_consulting",300000,null,true]]'>{{ t("Consultant paid net of tax") }}</button>
     </div>
     <fieldset><legend>{{ t("Payments to non-residents (SAR)") }}</legend>
+      <div class="field"><label>{{ t("Payment date") }} <span class="hint" title="{{ t("Used only to work out the filing deadline.") }}">?</span></label><input type="date" name="payment_date" value=""></div>
       <div id="rows"></div>
       <button type="button" class="btn btn-ghost btn-sm" id="add">{{ t("+ Add payment") }}</button>
     </fieldset>
@@ -56,7 +57,7 @@ document.querySelector('.presets').addEventListener('click', (e) => {
 initCalc({
   form: 'f', contactUrl: '{{ site.contact_url }}', endpoint: '/api/v1/ksa/withholding-tax',
   toShared: (q) => q.set('payments', JSON.stringify(readPayments())),
-  body: (data) => ({ scope_confirmed: data.scope_confirmed, special_regime: data.special_regime, payments: readPayments() }),
+  body: (data) => ({ scope_confirmed: data.scope_confirmed, special_regime: data.special_regime, payment_date: data.payment_date || null, payments: readPayments() }),
   tiles: (o, c) => [
     ['Total withholding tax', fmtMoney(o.total_wht, c)], ['Total cost to payer', fmtMoney(o.total_cost_to_payer, c)],
     ...o.lines.map(l => [tr(l.label) + ' @ ' + fmtPct(l.applied_rate), fmtMoney(l.wht, c)])

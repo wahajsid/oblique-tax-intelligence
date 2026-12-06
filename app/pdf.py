@@ -396,6 +396,16 @@ def _header_footer(title: str, meta: str):
     return draw
 
 
+_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+_MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+
+
+def long_date(iso: str, lang: str = "en") -> str:
+    """2027-09-30 -> 30 September 2027 (or the Arabic month name)."""
+    y, m, d = (int(x) for x in iso.split("-"))
+    return f"{d} {(_MONTHS_AR if lang == 'ar' else _MONTHS)[m - 1]} {y}"
+
+
 def _H(text: str, key: str = "h2") -> Paragraph:
     return _ar_para([_seg(_T(text))], key, 171, pad=0) if _is_ar() else Paragraph(_esc(text), S[key])
 
@@ -425,6 +435,7 @@ FIELD_LABELS = {
     "other_deductible_assets": "Other deductible assets", "brought_forward_tax_losses": "Brought-forward tax losses", "equity_year_end": "Equity and equivalents at year end",
     "total_assets": "Total assets at year end", "current_liabilities": "Current liabilities", "total_current_assets": "Total current assets",
     "deducted_current_assets": "Deductible current assets", "total_non_current_assets": "Total non-current assets", "payments": "Payments to non-residents (SAR)",
+    "year_end": "Financial year end", "payment_date": "Payment date",
 }
 VALUE_LABELS = {"True": "Yes", "unknown": "Not sure", "yes": "Yes", "no": "No", "gregorian": "Gregorian", "hijri": "Hijri", "add_vat": "Add VAT to a net amount",
                 "extract_vat": "Extract VAT from a gross amount", "return": "Prepare a period return", "standard": "Standard-rated", "zero": "Zero-rated", "exempt": "Exempt",
@@ -447,7 +458,7 @@ def _input_rows(inputs: dict[str, Any]) -> list[tuple[str, str]]:
         else:
             val = str(v)
             try:
-                if not isinstance(v, bool) and k != "period_end":
+                if not isinstance(v, bool) and k not in ("period_end", "year_end", "payment_date"):
                     val = f"{float(v):,.2f}".rstrip("0").rstrip(".")
             except (TypeError, ValueError):
                 val = _T(VALUE_LABELS.get(str(v), str(v)))
@@ -468,6 +479,10 @@ def _common_sections(res: dict[str, Any], headline: list[tuple[str, str]], story
                                ("LINEAFTER", (-1, 0), (-1, -1), 3, WARN) if _is_ar() else ("LINEBEFORE", (0, 0), (0, -1), 3, WARN)]))
         story += [t, Spacer(1, 6)]
     story += [_tiles(headline), Spacer(1, 8)]
+    dated = [d for d in res.get("deadlines", []) if d.get("due_date")]
+    if dated:
+        rows = [(_T(d["title"]), f"{long_date(d['due_date'], 'ar' if _is_ar() else 'en')} · {_T(d['rule'])}" + (f" · {_T(d['basis'])}" if d.get("basis") else "")) for d in dated]
+        story += [_H("Filing deadline"), _kv_table(rows), _B(_T(dated[0].get("note", "")), "small"), Spacer(1, 4)]
     if res.get("flags"):
         story += [_H("Points for review")] + _flags([f for f in res["flags"] if f.get("code") != "review_required"])
     story += [_H("Working paper"), _trace_table(res.get("trace", []), cur, dec)]

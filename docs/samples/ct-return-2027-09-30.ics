@@ -1,0 +1,31 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Oblique Consult//Tax Intelligence//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:ct_return-2027-09-30-uae_corporate_tax@tax.obliqueconsult.com
+DTSTAMP:20261206T223801Z
+DTSTART;VALUE=DATE:20270930
+DTEND;VALUE=DATE:20271001
+SUMMARY:Corporate Tax return and payment due
+DESCRIPTION:Due within 9 months of the end of the tax period.\nTax period
+  ending 2026-12-31\nA desktop estimate of the date. Confirm it on the au
+ thority's portal.\nOblique Consult can prepare and file this for you. Bo
+ ok a free 30-minute call: https://calendly.com/alina-obliqueconsult/30mi
+ n?utm_source=tax-tools&utm_medium=calendar-reminder\nhttp://127.0.0.1:80
+ 00/uae/corporate-tax
+URL:http://127.0.0.1:8000/uae/corporate-tax
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Corporate Tax return and payment due
+TRIGGER:-P30D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Corporate Tax return and payment due
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

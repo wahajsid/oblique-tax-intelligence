@@ -18,6 +18,8 @@ Pick a mailbox route and set the variables in Railway → service → Variables.
 | `RESEND_API_KEY` | From resend.com | Verify the `obliqueconsult.com` domain (SPF + DKIM DNS records Resend gives you). |
 | `LEAD_EMAIL_FROM` | `Oblique Tax Intelligence <tax@obliqueconsult.com>` | Must be on the verified domain. |
 
+The visitor now receives an acknowledgement from the same mailbox, with the PDF attached and replies routed to the first `LEAD_EMAIL_TO` address. It promises a reply "usually within one working day": change `REPLY_TIME` in `app/leads.py` if that is not your standard, or set `LEAD_AUTOREPLY=off`.
+
 Test: submit the PDF form on `/uae/corporate-tax`, confirm the email arrives with the PDF attached, then try `/changes` and confirm a "Rule-change subscriber" email.
 
 ## 2. Durable record of leads: Supabase (30 minutes)

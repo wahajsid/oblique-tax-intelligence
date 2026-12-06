@@ -12,7 +12,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .core import Answer, CalculationResult, D, Flag, TraceStep, ZERO, load_rules, param, ratio, rule
+from .core import Deadline, add_months, Answer, CalculationResult, D, Flag, TraceStep, ZERO, load_rules, param, ratio, rule
+
+DEADLINE_NOTE = "Dates are counted from the period you entered. The authority can extend or change a deadline, and a date that falls on a weekend or public holiday may move to the next working day. Confirm on the authority's portal."
 
 SCOPE_EXCLUDED = ("Tax Groups, transitional relief elections, treaty positions, natural persons, "
                   "exempt persons, partnerships and full Pillar Two GloBE computations.")
@@ -257,5 +259,10 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
         res.flag(Flag("loss_period", "info", "Loss-making period",
                       "Tax losses are created only if the entity files a return; losses can be carried forward indefinitely subject to a 50% continuity-of-ownership test.", None))
 
+    if inp.period_end:
+        due = add_months(inp.period_end, int(r_file["parameters"]["months_after_period_end"]))
+        res.add_deadline(Deadline("ct_return", "Corporate Tax return and payment", due.isoformat(),
+                                  "Due within 9 months of the end of the tax period.", r_file["rule_id"],
+                                  basis=f"Tax period ending {inp.period_end.isoformat()}", note=DEADLINE_NOTE))
     res.apply_scope_gate(inp.scope_confirmed, inp.special_regime, SCOPE_EXCLUDED)
     return res

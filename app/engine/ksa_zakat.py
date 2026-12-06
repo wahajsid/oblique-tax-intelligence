@@ -20,17 +20,20 @@ Resolution 1007, as amended by MR 1248), read from ZATCA's English text:
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from .core import Answer, CalculationResult, Flag, TraceStep, ZERO, load_rules, param, ratio, rule
+from .core import Answer, CalculationResult, Deadline, Flag, TraceStep, ZERO, load_rules, param, ratio, rule
 
 # Articles 25, 27 and 28 are implemented from the regulation text. Flip to True only when the Oblique tax team has
 # signed off the implementation against the worked cases in tests/test_engine.py (docs/LAUNCH_GATES.md gate 1).
 # Until then the result stays review-required and says why.
 ZAKAT_BASE_SIGNED_OFF = False
+
+DEADLINE_NOTE = "Dates are counted from the period you entered. The authority can extend or change a deadline, and a date that falls on a weekend or public holiday may move to the next working day. Confirm on the authority's portal."
 
 SCOPE_EXCLUDED = ("partial-year proration, zakat on investment funds and foreign investments, financing-activity rules, "
                   "current liabilities treated as non-current under Article 29(2)(c), hydrocarbon rates, tax groups and treaty relief.")
@@ -40,6 +43,7 @@ class KSAZakatInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     year_basis: Literal["gregorian", "hijri"] = "gregorian"
+    year_end: date | None = Field(None, description="End of the zakat year, used only to work out the return deadline")
     saudi_gcc_ownership_pct: Decimal = Field(Decimal(100), ge=0, le=100)
     share_capital: Decimal = Field(ZERO, ge=0)
     retained_earnings_opening: Decimal = Field(ZERO)
@@ -62,6 +66,11 @@ class KSAZakatInput(BaseModel):
     total_non_current_assets: Decimal | None = Field(None, ge=0, description="Total non-current assets at year end; the denominator in Article 25(2).")
     scope_confirmed: bool = False
     special_regime: Answer = "unknown"
+
+    @field_validator("year_end", mode="before")
+    @classmethod
+    def _blank_date(cls, v: Any) -> Any:
+        return None if v in ("", None) else v
 
     @model_validator(mode="after")
     def _balance_sheet_consistent(self) -> "KSAZakatInput":
@@ -276,5 +285,15 @@ def calculate(inp: KSAZakatInput) -> CalculationResult:
                       "The Oblique tax team has not yet signed off the implementation against worked cases, so the figure stays a screen.",
                       "Oblique prepares and signs the zakat base computation."))
         res.review_reasons.append("The zakat base rules in Articles 25, 27 and 28 are implemented but await technical sign-off by the Oblique tax team.")
+    r_zfile = rule("sa", "zakat", "filing")
+    title = "Zakat and income tax returns and payment" if foreign > 0 else "Zakat return and payment"
+    how = "Due within 120 days of the end of the year."
+    if inp.year_end:
+        due = inp.year_end + timedelta(days=int(r_zfile["parameters"]["days_after_year_end"]))
+        res.add_deadline(Deadline("zakat_return", title, due.isoformat(), how, r_zfile["rule_id"], basis=f"Year ending {inp.year_end.isoformat()}", note=DEADLINE_NOTE))
+    else:
+        res.add_deadline(Deadline("zakat_return", title, None, how, r_zfile["rule_id"], note="Enter the year end to see the date."))
+    if foreign > 0:
+        res.rules_used.append(rule("sa", "income_tax", "filing")["rule_id"])
     res.apply_scope_gate(inp.scope_confirmed, inp.special_regime, SCOPE_EXCLUDED)
     return res

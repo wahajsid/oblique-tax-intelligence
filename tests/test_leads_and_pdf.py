@@ -168,8 +168,13 @@ def test_lead_profile_recorded(sqlite_sink):
 def test_m365_sink_sends_via_graph_with_pdf(m365_sink):
     assert client.get("/api/v1/leads/config").json()["processors"] == ["m365"]
     r = client.post("/api/v1/leads", json=LEAD)
-    assert r.status_code == 200 and r.json()["delivery"] == {"m365": "ok"}
-    token_call, send_call = m365_sink
+    assert r.status_code == 200 and r.json()["delivery"] == {"m365": "ok", "visitor_email": "ok"}
+    token_call, send_call, token_call_2, ack_call = m365_sink      # internal notification, then the visitor's acknowledgement
+    ack = ack_call[1]["json"]["message"]
+    assert [x["emailAddress"]["address"] for x in ack["toRecipients"]] == ["test@example.com"]          # goes to the visitor only
+    assert ack["replyTo"][0]["emailAddress"]["address"] == "info@obliqueconsult.com"                     # replies reach the team
+    assert ack["attachments"][0]["name"] == "oblique-working-paper-uae-corporate-tax.pdf"
+    assert ack["subject"] == "Your working paper: UAE Corporate Tax" and "one working day" in ack["body"]["content"]
     assert token_call[0] == "https://login.microsoftonline.com/tenant-id/oauth2/v2.0/token"
     assert token_call[1]["data"]["grant_type"] == "client_credentials"
     assert send_call[0] == "https://graph.microsoft.com/v1.0/users/tax@obliqueconsult.com/sendMail"
@@ -307,3 +312,86 @@ def test_pdf_api_accepts_language_and_names_the_file(no_sink):
     r = client.post("/api/v1/pdf", json={"calculator": "vat", "inputs": {"jurisdiction": "AE", "mode": "add_vat", "amount": 1000}})
     assert "vat.pdf" in r.headers["content-disposition"]
     assert client.post("/api/v1/pdf", json={"calculator": "vat", "inputs": {}, "lang": "fr"}).status_code == 422
+
+
+# ------------------------------------------------------------ visitor acknowledgement ----
+def test_acknowledgement_content_and_safety():
+    rec = {"name": "Aisha Al Mansoori", "email": "a@b.co", "service": "", "context": {"inputs": {}}}
+    dl = [{"key": "ct_return", "title": "Corporate Tax return and payment", "due_date": "2027-09-30", "rule": "Due within 9 months of the end of the tax period."}]
+    subject, html = leads.acknowledgement(rec, title="UAE Corporate Tax", has_pdf=True, deadlines=dl, whatsapp="971506873135", page_url="https://tax.obliqueconsult.com/uae/corporate-tax")
+    assert subject == "Your working paper: UAE Corporate Tax"
+    assert "Hello Aisha," in html and "30 September 2027" in html and "calendly.com/alina-obliqueconsult/30min" in html and "wa.me/971506873135" in html
+    assert 'reply with "delete"' in html.replace("&quot;", '"') or "delete" in html
+    # nothing the visitor typed is echoed, and a name that is really a link or a sentence is dropped
+    spam = {"name": "Visit http://evil.example now <b>win</b>", "email": "v@victim.co", "service": "", "message": "BUY NOW", "context": {"inputs": {}}}
+    _, html2 = leads.acknowledgement(spam, title="", has_pdf=False)
+    assert "evil.example" not in html2 and "BUY NOW" not in html2 and "<b>win" not in html2 and "Hello," in html2
+    assert leads.first_name("  María-José O'Neil ") == "María-José" and leads.first_name("x@y.z") == "" and leads.first_name("Agent 47") == ""
+    # Arabic
+    s_ar, h_ar = leads.acknowledgement(rec, title="KSA Zakat and Income Tax", has_pdf=True, lang="ar", deadlines=[{"title": "Zakat return and payment", "due_date": "2027-04-30", "rule": "Due within 120 days of the end of the year."}])
+    assert 'dir="rtl"' in h_ar and "30 أبريل 2027" in h_ar and "ورقة العمل" in s_ar and "إقرار الزكاة وسدادها" in h_ar
+    # subscription
+    sub = leads.make_subscription_record(leads.SubscribeInput(email="a@b.co", topics=["AE", "SA"], consent_updates=True), "1.2.3.4")
+    s3, h3 = leads.acknowledgement(sub)
+    assert s3 == "You are on the rule-change list" and "AE, SA" in h3 and "stop" in h3
+
+
+def test_acknowledgement_limits_and_switch(m365_sink, monkeypatch):
+    leads._ack_hits.clear(); leads._hits.clear()
+    monkeypatch.setenv("LEAD_RATE_LIMIT_PER_HOUR", "50")
+    body = dict(LEAD, email="flood@example.com")
+    statuses = [client.post("/api/v1/leads", json=body).json()["delivery"].get("visitor_email") for _ in range(4)]
+    assert statuses == ["ok", "ok", "ok", "limited"]                       # the fourth to the same address in a day is not sent
+    monkeypatch.setenv("LEAD_AUTOREPLY", "off")
+    r = client.post("/api/v1/leads", json=dict(LEAD, email="other@example.com")).json()
+    assert "visitor_email" not in r["delivery"] and r["emailed"] is False and "We will be in touch" in r["message"]
+
+
+def test_no_acknowledgement_without_a_mailbox(sqlite_sink):
+    r = client.post("/api/v1/leads", json=LEAD).json()
+    assert r["delivery"] == {"sqlite": "ok"} and r["emailed"] is False
+
+
+def test_acknowledgement_failure_never_blocks_the_enquiry(m365_sink, monkeypatch):
+    leads._ack_hits.clear()
+    def boom(*a, **k): raise RuntimeError("smtp down")
+    monkeypatch.setattr(leads, "_send_mail", boom)
+    r = client.post("/api/v1/leads", json=dict(LEAD, email="x1@example.com"))
+    assert r.status_code == 200 and r.json()["delivery"]["m365"] == "ok" and r.json()["delivery"]["visitor_email"].startswith("failed")
+
+
+# -------------------------------------------------------------------- filing deadlines ----
+def test_filing_deadlines_are_computed_from_the_period():
+    from datetime import date
+    from app.engine import ksa_wht, ksa_zakat, uae_ct, vat
+    from app.engine.core import add_months, end_of_next_month
+    assert add_months(date(2026, 12, 31), 9) == date(2027, 9, 30) and add_months(date(2027, 2, 28), 9) == date(2027, 11, 30)
+    assert add_months(date(2026, 5, 31), 9) == date(2027, 2, 28) and add_months(date(2026, 3, 15), 9) == date(2026, 12, 15)
+    assert end_of_next_month(date(2027, 3, 31)) == date(2027, 4, 30) and end_of_next_month(date(2026, 12, 31)) == date(2027, 1, 31)
+    d = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=1, revenue=1, period_end="2026-12-31")).as_dict()["deadlines"][0]
+    assert d["due_date"] == "2027-09-30" and d["rule_id"] == "ae.ct.filing"
+    assert uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=1, revenue=1)).as_dict()["deadlines"] == []
+    assert vat.calculate(vat.VATInput(mode="return", period_end="2027-03-31")).as_dict()["deadlines"][0]["due_date"] == "2027-04-28"          # UAE: 28th day after
+    assert vat.calculate(vat.VATInput(jurisdiction="SA", mode="return", period_end="2027-03-31")).as_dict()["deadlines"][0]["due_date"] == "2027-04-30"  # KSA: end of next month
+    assert vat.calculate(vat.VATInput(mode="add_vat", amount=5)).as_dict()["deadlines"] == []
+    z = ksa_zakat.calculate(ksa_zakat.KSAZakatInput(share_capital=1, year_end="2026-12-31")).as_dict()
+    assert z["deadlines"][0]["due_date"] == "2027-04-30" and any(r["rule_id"] == "sa.zakat.filing" for r in z["rules"])        # 31 + 28 + 31 + 30 = 120 days
+    assert ksa_zakat.calculate(ksa_zakat.KSAZakatInput(share_capital=1, year_end="2027-12-31")).as_dict()["deadlines"][0]["due_date"] == "2028-04-29"   # leap year
+    assert "due_date" not in ksa_zakat.calculate(ksa_zakat.KSAZakatInput(share_capital=1, year_end="")).as_dict()["deadlines"][0]
+    w = ksa_wht.calculate(ksa_wht.KSAWHTInput(payments=[{"category": "royalties", "amount": 1}], payment_date="2026-12-20")).as_dict()
+    assert w["deadlines"][0]["due_date"] == "2027-01-10"
+
+
+def test_deadline_appears_in_pdf_page_and_team_summary(m365_sink):
+    leads._ack_hits.clear(); leads._hits.clear()
+    data, res = pdf.render_pdf("uae_corporate_tax", {"accounting_profit": 1000000, "revenue": 5000000, "period_end": "2026-12-31"})
+    assert res["deadlines"][0]["due_date"] == "2027-09-30"
+    missed: list = []
+    pdf.render_pdf("ksa_zakat_income_tax", {"share_capital": 1000000, "year_end": "2026-12-31", "saudi_gcc_ownership_pct": 60, "book_net_profit": 100}, lang="ar", missed=missed)
+    assert missed == []
+    r = client.post("/api/v1/leads", json=dict(LEAD, email="dl@example.com", context=dict(LEAD["context"], inputs=dict(LEAD["context"]["inputs"], period_end="2026-12-31"))))
+    notif = m365_sink[1][1]["json"]["message"]["body"]["content"]
+    assert "Corporate Tax return and payment due 2027-09-30" in notif                # the team sees the date to follow up before
+    assert "30 September 2027" in m365_sink[3][1]["json"]["message"]["body"]["content"]   # and the visitor is told in plain words
+    html = client.get("/ksa/zakat-income-tax").text
+    assert 'name="year_end"' in html and 'id="deadlines"' in html

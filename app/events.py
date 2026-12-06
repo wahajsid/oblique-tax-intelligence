@@ -22,7 +22,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 EventName = Literal["page_view", "calc_run", "preset_used", "refine_opened", "pdf_requested", "enquiry_opened", "enquiry_sent",
-                    "call_clicked", "whatsapp_clicked", "service_clicked", "link_copied", "subscribed", "game_clicked"]
+                    "call_clicked", "whatsapp_clicked", "service_clicked", "link_copied", "subscribed", "game_clicked", "reminder_added"]
 
 
 class EventInput(BaseModel):

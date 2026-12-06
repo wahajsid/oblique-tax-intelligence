@@ -53,6 +53,7 @@ Nothing is collected until at least one destination is set. Set the variables on
 | `LEADS_SQLITE_PATH` | Append to a SQLite file (local testing; Railway's disk is not persistent) |
 | `APP_SECRET` | Stable key for PDF tokens and IP hashing (set one; otherwise a random key per restart) |
 | `LEAD_RATE_LIMIT_PER_HOUR` | Default 5 enquiries per IP per hour |
+| `LEAD_AUTOREPLY` | `on` (default) emails the visitor an acknowledgement, with the PDF attached, from the configured Microsoft 365 or Resend mailbox. `off` disables it. At most three per address per day |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Cloudflare Turnstile on the enquiry and notification forms (off when unset; the CSP and privacy page adjust) |
 | `SITE_URL` | Public origin, e.g. `https://tax.obliqueconsult.com`; used for canonical links, the sitemap and social preview tags (falls back to the request host) |
 | `WHATSAPP_NUMBER` | WhatsApp Business number, digits only; default 971506873135; empty hides the buttons |

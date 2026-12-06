@@ -28,6 +28,7 @@
       <legend>{{ t("Entity") }}</legend>
       <div class="two">
         <div class="field"><label>{{ t("Saudi / GCC ownership %") }}</label><input type="number" name="saudi_gcc_ownership_pct" value="100" min="0" max="100" step="any"></div>
+        <div class="field"><label>{{ t("Financial year end") }} <span class="hint" title="{{ t("Used only to work out the filing deadline.") }}">?</span></label><input type="date" name="year_end" value="2026-12-31"></div>
         <div class="field"><label>{{ t("Financial year basis") }}</label><select name="year_basis"><option value="gregorian">{{ t("Gregorian (2.577683%)") }}</option><option value="hijri">{{ t("Hijri (2.5%)") }}</option></select></div>
       </div>
     </fieldset>

@@ -271,7 +271,9 @@
     "Prefer to pick a time now? Book a free 30-minute call →": "تفضّل اختيار موعد الآن؟ احجز مكالمة مجانية لمدة 30 دقيقة ←",
     "Your PDF is downloading.": "يجري تنزيل ملف PDF.",
     "I agree that Oblique Consult may contact me about this enquiry and may process the details and the calculation I submitted for that purpose. I can withdraw this at any time by emailing info@obliqueconsult.com.": "أوافق على أن تتواصل معي أوبليك كونسلت بشأن هذا الاستفسار وأن تعالج البيانات والحساب الذي أرسلته لهذا الغرض. يمكنني سحب هذه الموافقة في أي وقت عبر info@obliqueconsult.com.",
-    "Optional: I would also like to receive occasional GCC tax updates from Oblique Consult. I can unsubscribe at any time.": "اختياري: أرغب أيضاً في تلقي تحديثات ضريبية خليجية من حين لآخر من أوبليك كونسلت. يمكنني إلغاء الاشتراك في أي وقت."
+    "Optional: I would also like to receive occasional GCC tax updates from Oblique Consult. I can unsubscribe at any time.": "اختياري: أرغب أيضاً في تلقي تحديثات ضريبية خليجية من حين لآخر من أوبليك كونسلت. يمكنني إلغاء الاشتراك في أي وقت.",
+    "Thank you. A copy is on its way to your inbox.": "شكراً لك. نسخة في طريقها إلى بريدك.",
+    "Thank you. We will be in touch by email.": "شكراً لك. سنتواصل معك عبر البريد الإلكتروني."
   },
   "uae_ct_page": {
     "UAE Corporate Tax calculator": "حاسبة ضريبة الشركات في الإمارات",
@@ -865,5 +867,38 @@
     "Exempt": "معفى",
     "Saudi Arabia": "المملكة العربية السعودية",
     "United Arab Emirates": "الإمارات العربية المتحدة"
+  },
+  "deadlines": {
+    "Filing deadline": "موعد التقديم",
+    "Filing deadlines": "مواعيد التقديم",
+    "due": "مستحق",
+    "{} days left": "متبقٍ {} يوماً",
+    "Due today": "مستحق اليوم",
+    "This date has passed": "انقضى هذا الموعد",
+    "Add to calendar": "أضف إلى التقويم",
+    "Financial year end": "نهاية السنة المالية",
+    "Period end": "نهاية الفترة",
+    "Payment date": "تاريخ الدفع",
+    "Used only to work out the filing deadline.": "يُستخدم فقط لحساب موعد التقديم.",
+    "Corporate Tax return and payment": "إقرار ضريبة الشركات وسدادها",
+    "VAT return and payment": "إقرار ضريبة القيمة المضافة وسدادها",
+    "Zakat return and payment": "إقرار الزكاة وسدادها",
+    "Zakat and income tax returns and payment": "إقرارا الزكاة وضريبة الدخل وسدادهما",
+    "Withholding tax payment and monthly form": "سداد ضريبة الاستقطاع والنموذج الشهري",
+    "Due within 9 months of the end of the tax period.": "مستحق خلال 9 أشهر من نهاية الفترة الضريبية.",
+    "Due by the 28th day after the end of the tax period.": "مستحق في موعد أقصاه اليوم الثامن والعشرون بعد نهاية الفترة الضريبية.",
+    "Due by the last day of the month after the end of the tax period.": "مستحق في موعد أقصاه آخر يوم من الشهر التالي لنهاية الفترة الضريبية.",
+    "Due within 120 days of the end of the year.": "مستحق خلال 120 يوماً من نهاية السنة.",
+    "Due within the first 10 days of the month after payment.": "مستحق خلال الأيام العشرة الأولى من الشهر التالي للدفع.",
+    "Tax period ending {}": "الفترة الضريبية المنتهية في {}",
+    "Year ending {}": "السنة المنتهية في {}",
+    "Payment on {}": "الدفع بتاريخ {}",
+    "Enter the period end to see the date.": "أدخل نهاية الفترة لعرض التاريخ.",
+    "Enter the year end to see the date.": "أدخل نهاية السنة لعرض التاريخ.",
+    "Enter the payment date to see the date.": "أدخل تاريخ الدفع لعرض التاريخ.",
+    "Dates are counted from the period you entered. The authority can extend or change a deadline, and a date that falls on a weekend or public holiday may move to the next working day. Confirm on the authority's portal.": "تُحتسب التواريخ من الفترة التي أدخلتها. يمكن للهيئة تمديد الموعد أو تغييره، وقد ينتقل الموعد الذي يصادف عطلة نهاية أسبوع أو عطلة رسمية إلى يوم العمل التالي. تأكد عبر بوابة الهيئة.",
+    "A desktop estimate of the date. Confirm it on the authority's portal.": "تقدير مكتبي للتاريخ. تأكد منه عبر بوابة الهيئة.",
+    "Oblique Consult can prepare and file this for you. Book a free 30-minute call:": "يمكن لأوبليك كونسلت إعداد هذا الإقرار وتقديمه عنك. احجز مكالمة مجانية لمدة 30 دقيقة:",
+    "Talk to us about a late filing": "تحدث معنا عن إقرار متأخر"
   }
 }

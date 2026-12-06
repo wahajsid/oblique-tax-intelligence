@@ -47,6 +47,7 @@ CONSENT_TEXT = {
     "marketing": ("Optional: I would also like to receive occasional GCC tax updates from Oblique Consult. I can unsubscribe at any time."),
 }
 RETENTION = "Enquiry records are kept for 24 months from last contact, then deleted unless an engagement follows."
+RETENTION_AR = "تُحفظ سجلات الاستفسارات 24 شهراً من آخر تواصل ثم تُحذف ما لم يتبعها تعاقد."
 
 _EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[A-Za-z]{2,}$")
 _APP_SECRET = os.environ.get("APP_SECRET") or secrets.token_hex(32)
@@ -347,6 +348,133 @@ def _store_sqlite(rec: dict[str, Any], summary: str, pdf: bytes | None, filename
 
 
 SINKS = {"m365": _send_m365, "email": _send_email, "webhook": _send_webhook, "hubspot": _send_hubspot, "supabase": _store_supabase, "sqlite": _store_sqlite}
+
+
+# -------------------------------------------------- visitor acknowledgement -----
+REPLY_TIME = {"en": "usually within one working day", "ar": "عادةً خلال يوم عمل واحد"}
+BOOKING_URL = "https://calendly.com/alina-obliqueconsult/30min"
+_ack_hits: dict[str, deque[float]] = defaultdict(deque)
+ACK_PER_ADDRESS_PER_DAY = 3
+
+
+def mail_provider() -> str | None:
+    c = sinks_configured()
+    return "m365" if c["m365"] else "email" if c["email"] else None
+
+
+def autoreply_enabled() -> bool:
+    """On whenever a mailbox is configured. LEAD_AUTOREPLY=off switches it off."""
+    return mail_provider() is not None and os.environ.get("LEAD_AUTOREPLY", "on").lower() not in ("off", "0", "false", "no")
+
+
+def _ack_allowed(email: str) -> bool:
+    """At most a few acknowledgements per address per day, so the form cannot be used to flood someone else's inbox."""
+    now = time.time()
+    q = _ack_hits[hashlib.sha256(email.encode()).hexdigest()]
+    while q and now - q[0] > 86400:
+        q.popleft()
+    if len(q) >= ACK_PER_ADDRESS_PER_DAY:
+        return False
+    q.append(now)
+    return True
+
+
+def first_name(name: str) -> str:
+    """A greeting-safe first name: letters only, short. Anything that looks like a link or a sentence gives ''."""
+    if re.search(r"https?:|www\.|[<>@/\\]|\d", name or ""):
+        return ""
+    parts = re.sub(r"[^\w\s'\-]", "", name or "", flags=re.UNICODE).split()
+    return parts[0][:30] if parts else ""
+
+
+def _send_mail(to: str, subject: str, html: str, pdf: bytes | None = None, filename: str = "") -> None:
+    reply_to = [a.strip() for a in os.environ.get("LEAD_EMAIL_TO", "").split(",") if a.strip()][:1]
+    if mail_provider() == "m365":
+        message: dict[str, Any] = {"subject": subject, "body": {"contentType": "HTML", "content": html}, "toRecipients": [{"emailAddress": {"address": to}}],
+                                   "replyTo": [{"emailAddress": {"address": a}} for a in reply_to]}
+        if pdf:
+            message["attachments"] = [{"@odata.type": "#microsoft.graph.fileAttachment", "name": filename, "contentType": "application/pdf", "contentBytes": base64.b64encode(pdf).decode()}]
+        r = httpx.post(f"https://graph.microsoft.com/v1.0/users/{os.environ['MS_SENDER']}/sendMail", json={"message": message, "saveToSentItems": True},
+                       headers={"Authorization": f"Bearer {_graph_token()}"}, timeout=20)
+    else:
+        payload: dict[str, Any] = {"from": os.environ.get("LEAD_EMAIL_FROM", "Oblique Tax Intelligence <onboarding@resend.dev>"), "to": [to], "subject": subject, "html": html}
+        if reply_to:
+            payload["reply_to"] = reply_to[0]
+        if pdf:
+            payload["attachments"] = [{"filename": filename, "content": base64.b64encode(pdf).decode()}]
+        r = httpx.post("https://api.resend.com/emails", json=payload, headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY']}"}, timeout=15)
+    r.raise_for_status()
+
+
+def _h(s: Any) -> str:
+    return str(s if s is not None else "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def acknowledgement(rec: dict[str, Any], *, title: str = "", has_pdf: bool = False, deadlines: list[dict[str, Any]] | None = None, lang: str = "en",
+                    whatsapp: str = "", page_url: str = "") -> tuple[str, str]:
+    """Subject and HTML of the email the visitor receives. Nothing the visitor typed is echoed except a cleaned first name,
+    so the form cannot be used to send someone else arbitrary text."""
+    from app import i18n
+    from app.pdf import long_date
+    ar = lang == "ar"
+    T = (lambda x: i18n.t(x, "ar")) if ar else (lambda x: x)
+    kind = "subscription" if rec.get("service") == "rule_updates" else "paper" if has_pdf else "enquiry"
+    name = first_name(rec.get("name", ""))
+    hello = (f"مرحباً {name}،" if name else "مرحباً،") if ar else (f"Hello {name}," if name else "Hello,")
+    t = T(title) if title else ""
+    if kind == "subscription":
+        subject = "أنت على قائمة تحديثات القواعد الضريبية" if ar else "You are on the rule-change list"
+        topics = ", ".join(rec.get("context", {}).get("inputs", {}).get("topics", []))
+        lines = [("سنراسلك عند تغيّر القواعد الضريبية التي اخترتها. رسالة واحدة لكل تغيير، بما تغيّر وما يجب فعله." if ar else
+                  "We will email you when the tax rules you chose change. One message per change, with what moved and what to do."),
+                 (f"القواعد التي تتابعها: {topics}" if ar else f"Rules you follow: {topics}"),
+                 ("للإلغاء، ردّ على هذه الرسالة بكلمة «إيقاف»." if ar else 'To stop, reply to this email with "stop".')]
+    else:
+        if kind == "paper":
+            subject = f"ورقة العمل: {t}" if ar else f"Your working paper: {t}"
+            lines = [("ورقة العمل مرفقة. أُعيد حسابها على خادمنا من المدخلات التي أدخلتها، فتطابق الأرقام ما رأيته على الشاشة." if ar else
+                      "Your working paper is attached. It was recomputed on our server from the inputs you entered, so the figures match what you saw on screen.")]
+        else:
+            subject = ("وصلنا استفسارك" + (f": {t}" if t else "")) if ar else ("We have your enquiry" + (f": {t}" if t else ""))
+            lines = ["وصلنا استفسارك، شكراً لك." if ar else "We have your enquiry. Thank you."]
+        for d in (deadlines or []):
+            if d.get("due_date"):
+                lines.append((f"<b>موعد التقديم:</b> {_h(T(d['title']))} مستحق في {long_date(d['due_date'], 'ar')}. {_h(T(d['rule']))}" if ar else
+                              f"<b>Filing deadline:</b> {_h(d['title'])} is due {long_date(d['due_date'])}. {_h(d['rule'])}"))
+        lines.append((f"<b>ماذا بعد:</b> سيردّ عليك أحد مستشاري أوبليك كونسلت على هذا العنوان، {REPLY_TIME['ar']}." if ar else
+                      f"<b>What happens next:</b> an adviser from Oblique Consult will reply to this address, {REPLY_TIME['en']}."))
+    book = BOOKING_URL + "?utm_source=tax-tools&utm_medium=acknowledgement"
+    wa = f"https://wa.me/{whatsapp}" if whatsapp else ""
+    cta = (f'<a href="{book}" style="display:inline-block;background:#0b0d12;color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:600">'
+           + ("احجز مكالمة مجانية لمدة 30 دقيقة" if ar else "Book a free 30-minute call") + "</a>"
+           + (f' &nbsp; <a href="{wa}" style="color:#0f766e;font-weight:600">' + ("أو راسلنا على واتساب" if ar else "or message us on WhatsApp") + "</a>" if wa else ""))
+    foot = [("تقدير مكتبي من مدخلاتك والقواعد المعروضة. ليس استشارة." if ar else "A desktop estimate from your inputs and the rules shown. Not advice."),
+            ((f"تصلك هذه الرسالة لأنك طلبتها على موقع أدوات الضرائب من أوبليك كونسلت ووافقت على التواصل معك. {RETENTION_AR} لحذف بياناتك، ردّ بكلمة «حذف».") if ar else
+             (f"You are receiving this because you asked for it on the Oblique Consult tax tools site and agreed to be contacted. {RETENTION} To have your details removed, reply with \"delete\"."))]
+    if page_url and kind != "subscription":
+        foot.insert(0, (f'الصفحة: <a href="{_h(page_url)}" style="color:#6b7a90">{_h(page_url)}</a>' if ar else f'Page: <a href="{_h(page_url)}" style="color:#6b7a90">{_h(page_url)}</a>'))
+    body = "".join(f'<p style="margin:0 0 14px">{x}</p>' for x in [_h(hello)] + lines)
+    html = (f'<div dir="{"rtl" if ar else "ltr"}" lang="{"ar" if ar else "en"}" style="font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;font-size:15px;line-height:1.6;color:#0b0d12;max-width:560px;margin:0 auto;padding:24px">'
+            f'<div style="font-size:20px;font-weight:600;letter-spacing:-.02em;margin-bottom:18px">ob/co <span style="font-weight:400;color:#6b7a90;font-size:14px">· {"الذكاء الضريبي" if ar else "Tax Intelligence"}</span></div>'
+            f'{body}<p style="margin:22px 0">{cta}</p>'
+            f'<hr style="border:0;border-top:1px solid #d9dee6;margin:22px 0 14px">'
+            + "".join(f'<p style="margin:0 0 8px;font-size:12px;color:#6b7a90">{x}</p>' for x in foot)
+            + f'<p style="margin:0;font-size:12px;color:#6b7a90">Oblique Consult · Dubai · <a href="https://www.obliqueconsult.com/" style="color:#6b7a90">obliqueconsult.com</a></p></div>')
+    return subject, html
+
+
+def send_acknowledgement(rec: dict[str, Any], pdf: bytes | None = None, filename: str = "", **kw: Any) -> str | None:
+    """Email the visitor. Returns 'ok', 'failed: …', 'limited', or None when the feature is off. Never raises."""
+    if not autoreply_enabled():
+        return None
+    if not _ack_allowed(rec["email"]):
+        return "limited"
+    try:
+        subject, html = acknowledgement(rec, has_pdf=bool(pdf), **kw)
+        _send_mail(rec["email"], subject, html, pdf, filename)
+        return "ok"
+    except Exception as exc:  # noqa: BLE001 - the enquiry itself has already been delivered
+        return f"failed: {type(exc).__name__}"
 
 
 def deliver(rec: dict[str, Any], summary: str, pdf: bytes | None, filename: str) -> dict[str, str]:

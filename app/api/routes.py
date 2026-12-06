@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Any, Literal
 
 from app import events, leads, pdf
+from app import services as svc
 
 from app.engine import diagnostic, gcc_compare, ksa_wht, ksa_zakat, personal_tax, relocation, uae_ct, vat
 from app.engine.core import load_rules
@@ -145,6 +146,7 @@ def create_lead(body: leads.LeadInput, request: Request) -> dict:
         raise HTTPException(status_code=400, detail="The spam check did not pass. Please try again, or email info@obliqueconsult.com.")
     record = leads.make_record(body, ip)
     pdf_bytes = None
+    result: dict = {}
     summary = f"Enquiry via {body.context.calculator}"
     if body.context.calculator in pdf.REGISTRY and body.context.shared_inputs and body.context.inputs:
         try:
@@ -152,14 +154,25 @@ def create_lead(body: leads.LeadInput, request: Request) -> dict:
             summary = f"{pdf.REGISTRY[body.context.calculator][2]} working paper requested"
             if result.get("outcome"):
                 summary += f" (outcome: {result['outcome']})"
+            for d in result.get("deadlines", []):
+                if d.get("due_date"):
+                    summary += f" · {d['title']} due {d['due_date']}"
         except Exception as exc:  # noqa: BLE001 - a bad context must not block the enquiry itself
             summary += f" (working paper could not be generated: {type(exc).__name__})"
     try:
         delivery = leads.deliver(record, summary, pdf_bytes, _pdf_filename(body.context.calculator, body.context.lang))
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail="We could not record your enquiry right now. Please email info@obliqueconsult.com.") from exc
-    return {"status": "received", "lead_id": record["id"], "pdf_token": leads.pdf_token(record["id"]) if pdf_bytes else None, "delivery": delivery, "booking_url": "https://calendly.com/alina-obliqueconsult/30min",
-            "message": f"Thanks, {record['name'].split(' ')[0]}. We will be in touch at {record['email']}."}
+    title = svc.SERVICES[body.service]["title"] if body.service in svc.SERVICES else (pdf.REGISTRY[body.context.calculator][2] if body.context.calculator in pdf.REGISTRY else "")
+    ack = leads.send_acknowledgement(record, pdf_bytes, _pdf_filename(body.context.calculator, body.context.lang), title=title, deadlines=result.get("deadlines"),
+                                     lang=body.context.lang, whatsapp=os.environ.get("WHATSAPP_NUMBER", "971506873135"), page_url=body.context.page_url)
+    if ack:
+        delivery["visitor_email"] = ack
+    first = leads.first_name(record["name"])
+    thanks = f"Thanks, {first}." if first else "Thank you."
+    return {"status": "received", "lead_id": record["id"], "pdf_token": leads.pdf_token(record["id"]) if pdf_bytes else None, "delivery": delivery, "booking_url": leads.BOOKING_URL,
+            "emailed": ack == "ok",
+            "message": f"{thanks} A copy is on its way to {record['email']}." if ack == "ok" else f"{thanks} We will be in touch at {record['email']}."}
 
 
 class PdfRequest(BaseModel):
@@ -223,6 +236,9 @@ def subscribe(body: leads.SubscribeInput, request: Request) -> dict:
         delivery = leads.deliver(record, "Rule-change subscription: " + ", ".join(body.topics), None, "")
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail="We could not record your request right now. Please email info@obliqueconsult.com.") from exc
+    ack = leads.send_acknowledgement(record, lang="ar" if "/ar/" in body.page_url or body.page_url.rstrip("/").endswith("/ar") else "en")
+    if ack:
+        delivery["visitor_email"] = ack
     return {"status": "received", "delivery": delivery}
 
 

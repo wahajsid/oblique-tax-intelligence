@@ -2,8 +2,8 @@
   "jurisdiction": "AE",
   "name": "United Arab Emirates",
   "currency": "AED",
-  "ruleset_version": "2026.2",
-  "last_reviewed": "2026-11-08",
+  "ruleset_version": "2026.3",
+  "last_reviewed": "2026-12-06",
   "rules": {
     "corporate_tax": {
       "standard_rate": {
@@ -143,11 +143,30 @@
           "mandatory": 375000,
           "voluntary": 187500
         }
+      },
+      "filing": {
+        "rule_id": "ae.vat.filing",
+        "description": "VAT return and payment due by the 28th day after the end of the tax period (monthly or quarterly as assigned by the FTA).",
+        "effective_from": "2018-01-01",
+        "effective_to": null,
+        "review_status": "verified_secondary",
+        "verification_note": "Consistent across FTA guidance and practitioner sources; the executive regulation text was not read line by line.",
+        "source_reference": "Federal Decree-Law No. 8 of 2017; Cabinet Decision No. 52 of 2017 (Executive Regulation), Art. 64",
+        "source_url": "https://tax.gov.ae/en/taxes/Vat/vat.topics/filing.vat.returns.aspx",
+        "parameters": {
+          "days_after_period_end": 28
+        }
       }
     }
   },
   "reviewed_by": "Oblique Consult tax team",
   "changelog": [
+    {
+      "date": "2026-12-06",
+      "version": "2026.3",
+      "summary": "Filing deadlines added to results: the Corporate Tax return and payment date is computed from the tax period end (9 months), and the VAT return date from the period end (28 days). Each can be saved as a calendar reminder.",
+      "source": "Federal Decree-Law No. 47 of 2022, Art. 48 and 53; VAT Executive Regulation, Art. 64"
+    },
     {
       "date": "2026-11-08",
       "version": "2026.2",

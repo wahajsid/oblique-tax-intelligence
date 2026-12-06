@@ -514,3 +514,16 @@ details.refine[open]>summary{margin:0 -16px 6px;border-bottom:1px solid var(--li
 .reviewer-role{color:var(--ink-2)}
 .reviewer p{margin:4px 0 0;font-size:.9rem;color:var(--ink-2)}
 @media(max-width:640px){.page-head .eyebrow{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.page-head p{font-size:1rem}}
+
+/* ---- Filing deadline ---- */
+.deadlines{margin:0 0 14px;display:grid;gap:8px}
+.deadline{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--accent-line);border-radius:14px;padding:12px 16px;background:var(--accent-soft)}
+.deadline.late{border-color:var(--danger-line);background:var(--danger-bg)}
+.deadline .dl-label{display:block;font-family:var(--font-label);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.deadline b{font-weight:600}
+.deadline .dl-date{font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin-inline-start:8px;white-space:nowrap}
+.deadline .dl-days{font-size:.82rem;color:var(--muted);margin-inline-start:6px;white-space:nowrap}
+.deadline .dl-days.soon{color:var(--warn);font-weight:600}.deadline .dl-days.late{color:var(--danger);font-weight:600}
+.deadline p{margin:4px 0 0;font-size:.86rem;color:var(--ink-2)}
+.deadline .dl-actions{display:flex;gap:8px;flex-wrap:wrap}
+.results.review-required .deadlines,.results.stale .deadlines{opacity:1;filter:none}
