@@ -21,9 +21,23 @@ router = APIRouter(prefix="/api/v1", tags=["calculators"])
 
 @router.get("/health")
 def health() -> dict:
+    """Liveness plus the facts an operator checks after a deploy. Every value is read, none is fixed in code.
+
+    persistence_enabled: enquiries are being written to a database (Supabase or SQLite).
+    lead_delivery_enabled: at least one place is set up to receive enquiries (email, database, webhook...).
+    rule_review_status: how many UAE and KSA rules sit at each review status in the rule files.
+    """
+    sinks = leads.sinks_configured()
+    statuses: dict[str, int] = {}
+    for j in ("ae", "sa"):
+        for section in load_rules(j)["rules"].values():
+            for rule in section.values():
+                if isinstance(rule, dict) and "review_status" in rule:
+                    statuses[rule["review_status"]] = statuses.get(rule["review_status"], 0) + 1
     return {"status": "ok", "rulesets": {j: load_rules(j)["ruleset_version"] for j in ("ae", "sa")},
-            "personal_ruleset": personal_tax.rules()["ruleset_version"], "persistence_enabled": False,
-            "lead_delivery_enabled": False, "expert_approved_rules": 0}
+            "personal_ruleset": personal_tax.rules()["ruleset_version"],
+            "persistence_enabled": bool(sinks["supabase"] or sinks["sqlite"]),
+            "lead_delivery_enabled": leads.enabled(), "rule_review_status": statuses}
 
 
 @router.get("/rules")

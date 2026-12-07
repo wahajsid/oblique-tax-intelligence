@@ -395,3 +395,61 @@ def test_deadline_appears_in_pdf_page_and_team_summary(m365_sink):
     assert "30 September 2027" in m365_sink[3][1]["json"]["message"]["body"]["content"]   # and the visitor is told in plain words
     html = client.get("/ksa/zakat-income-tax").text
     assert 'name="year_end"' in html and 'id="deadlines"' in html
+
+
+# ------------------------------------------------------------------ redesigned working paper ----
+def test_working_paper_explanations_match_the_rule_files():
+    """The plain-language notes quote rates, thresholds and due dates. Each one must equal the rule parameter."""
+    from app.engine.core import load_rules
+    ae, sa = load_rules("ae")["rules"], load_rules("sa")["rules"]
+    text = {k: " ".join(points) for k, (_, points) in pdf.EXPLAINERS.items()}
+    assert set(pdf.EXPLAINERS) == (set(pdf.REGISTRY) - {"vat", "tax_exposure_diagnostic"}) | {"vat_AE", "vat_SA"}
+
+    ct = ae["corporate_tax"]
+    assert f"AED {ct['standard_rate']['parameters']['zero_rate_threshold']:,}" in text["uae_corporate_tax"]                    # AED 375,000
+    assert f"{ct['standard_rate']['parameters']['rate_above_threshold']:.0%} on the amount above" in text["uae_corporate_tax"]   # 9%
+    assert ct["small_business_relief"]["parameters"]["revenue_threshold"] == 3_000_000 and "AED 3 million" in text["uae_corporate_tax"]
+    assert f"{ct['qualifying_free_zone_person']['parameters']['non_qualifying_rate']:.0%} on other taxable income" in text["uae_corporate_tax"]
+    assert f"within {ct['filing']['parameters']['months_after_period_end']} months" in text["uae_corporate_tax"]
+
+    for key, rules, cur in (("vat_AE", ae["vat"], "AED"), ("vat_SA", sa["vat"], "SAR")):
+        assert f"is {rules['standard_rate']['parameters']['standard_rate']:.0%}." in text[key]                                   # 5% and 15%
+        assert f"{cur} {rules['registration_thresholds']['parameters']['mandatory']:,}" in text[key]
+        assert f"{cur} {rules['registration_thresholds']['parameters']['voluntary']:,}" in text[key]
+    assert f"{ae['vat']['filing']['parameters']['days_after_period_end']}th day" in text["vat_AE"]
+    assert sa["vat"]["filing"]["parameters"]["end_of_following_month"] is True and "last day of the month after" in text["vat_SA"]
+
+    z = sa["zakat"]["rate"]["parameters"]
+    assert f"Zakat is {z['hijri_rate']:.1%}" in text["ksa_zakat_income_tax"] and f"{z['gregorian_rate']:.6%}" in text["ksa_zakat_income_tax"]
+    assert f"Income tax is {sa['income_tax']['standard_rate']['parameters']['rate']:.0%}" in text["ksa_zakat_income_tax"]
+    assert f"within {sa['zakat']['filing']['parameters']['days_after_year_end']} days" in text["ksa_zakat_income_tax"]
+    assert sa["income_tax"]["filing"]["parameters"]["days_after_year_end"] == sa["zakat"]["filing"]["parameters"]["days_after_year_end"]
+
+    cats = sa["withholding_tax"]["rates"]["parameters"]["categories"]
+    assert {cats[c]["rate"] for c in ("dividends", "interest", "rent")} == {0.05} and "5% on dividends, interest and rent" in text["ksa_withholding_tax"]
+    assert f"{cats['royalties']['rate']:.0%} on royalties" in text["ksa_withholding_tax"]
+    assert f"{cats['management_fees']['rate']:.0%} on management fees" in text["ksa_withholding_tax"]
+    assert f"first {sa['withholding_tax']['filing']['parameters']['day_of_following_month']} days" in text["ksa_withholding_tax"]
+
+
+def test_working_paper_inputs_read_like_the_form():
+    rows = dict(pdf._input_rows({"accounting_profit": "1500000", "revenue": "12000000.50", "period_end": "2026-12-31", "prior_periods_within_threshold": "unknown",
+                                 "scope_confirmed": True, "special_regime": "no", "exempt_income": "0", "is_free_zone_person": False}))
+    assert rows == {"Accounting profit before tax": "1,500,000", "Revenue for the period": "12,000,000.5", "Tax period end": "31 December 2026",
+                    "Was revenue AED 3m or less in every previous tax period?": "Not sure", "My facts fit this calculator.": "Yes",
+                    "Any special regime, exemption or relief not covered above?": "No"}
+    # Options that belong to another country are left out; the country is named in full.
+    assert dict(pdf._input_rows({"country": "GB", "gross_income": "75000", "us_person": True, "childless": True, "cpf_member": False})) == \
+        {"Country": "United Kingdom", "Annual gross employment income": "75,000"}
+    assert "US citizen or green-card holder" in dict(pdf._input_rows({"country": "US", "gross_income": "200000", "us_person": True}))
+
+
+def test_working_paper_is_branded_and_says_who_we_are():
+    data, res = pdf.render_pdf("uae_corporate_tax", {"accounting_profit": 1500000, "revenue": 12000000}, prepared_for="QA")
+    assert b"Inter-SemiBold" in data and b"Helvetica-Bold" not in data          # the brand typeface is embedded, not the PDF default
+    assert pdf._svg("logo-wordmark.svg", 10) is not None and pdf._svg("logo-mark.svg", 10) is not None
+    about, call_box = pdf._about("uae_corporate_tax", res)
+    assert len(about) >= 6 and call_box is not None
+    assert pdf.BOOKING_URL == leads.BOOKING_URL                                 # the paper and the emails send people to the same diary
+    assert all(points and len(points) <= 6 for _, points in pdf.EXPLAINERS.values())
+

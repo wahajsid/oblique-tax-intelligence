@@ -51,30 +51,23 @@ One front door for everything free: **`/free-tools`**. The top menu gets a singl
 | Tue 15 Dec | Game launch. Nothing to change on the site: the boxes switch over at midnight UAE time. | None |
 | Fri 1 Jan 2027 | Prizes start, if the legal check is done. Add the prize line in section 4. | Wahaj confirms prizes are on. |
 
-## Switching on tax.obliqueconsult.com in Hover
+## Switching on the two addresses in Hover
 
-The tax tools go live at `tax.obliqueconsult.com` once two records are added in Hover. Open Hover, choose `obliqueconsult.com`, then the DNS tab, and add both.
+The tax tools go live at `tax.obliqueconsult.com` and the game at `play.obliqueconsult.com` once four records are added in Hover. Open Hover, choose `obliqueconsult.com`, then the DNS tab, and add all four.
 
 | Type | Host | Value |
 | --- | --- | --- |
 | CNAME | `tax` | `c82fw7rd.up.railway.app` |
 | TXT | `_railway-verify.tax` | `railway-verify=dd1bb0191f473529d78263c31f045f4d33e2147199c2401ae791e1d9023916d3` |
+| CNAME | `play` | `eajahjab.up.railway.app` |
+| TXT | `_railway-verify.play` | `railway-verify=3e1510cd82c8d9070449b7a7fc053cb223d30361534af23e3ae3dadd4ca9c267` |
 
 - These records do not change the Framer site or the company's email.
-- The address usually starts working within minutes and can take up to an hour. The security certificate is issued automatically.
-- Until then, the tools can be previewed at `https://web-production-747ce.up.railway.app`. Use that address for looking only. Every link placed on the website must use `tax.obliqueconsult.com`.
-- The record for `play.obliqueconsult.com` will be sent separately before 15 December 2026.
+- Each address usually starts working within minutes and can take up to an hour. The security certificate is issued automatically.
+- Until then, the tax tools can be previewed at `https://web-production-747ce.up.railway.app`. Use that address for looking only. Every link placed on the website must use `tax.obliqueconsult.com` or `play.obliqueconsult.com`.
+- No email records are needed. For now both products send email from `obliqueintel.com`.
 
-**Email records, same place in Hover.** Four more records let the tools and the game send email from `@obliqueconsult.com` addresses. They sit on their own sub-names, so the company's Microsoft 365 email is not affected. Please do not change the existing records for the main domain.
-
-| Type | Host | Value | Priority |
-| --- | --- | --- | --- |
-| TXT | `resend._domainkey` | `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCg+rLa4ISSJXohHQLykSIVw0KUqMdS2/x7PKEY4Q1TDZBpwCSaOiQQA0ufUIBZeNStpAqsuHqiwKWwh6OMNTIRwlweTfO+1b+UDQBBFldgYZXDAE/qh5tMZurmOeH3RX1D6GoOU7abRfkDR0dODNJy4oS3GC0SDh2/dwat6tiWMQIDAQAB` | |
-| MX | `send` | `feedback-smtp.eu-west-1.amazonses.com` | 10 |
-| TXT | `send` | `v=spf1 include:amazonses.com ~all` | |
-| CNAME | `rsend` | `send.forge.rmta.net` | |
-
-Copy each value exactly, with no spaces or line breaks added. Tell Wahaj when all six records are in, so the addresses can be checked.
+Copy each value exactly, with no spaces or line breaks added. Tell Wahaj when all four records are in, so the addresses can be checked.
 
 ## 3. Tax tools: placements
 

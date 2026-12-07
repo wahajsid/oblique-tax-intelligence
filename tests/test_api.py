@@ -12,6 +12,21 @@ def test_health_and_rules():
     assert client.get("/api/v1/rules/xx").status_code == 404
 
 
+def test_health_reports_real_settings(monkeypatch, tmp_path):
+    """The health check reads the live configuration; nothing in it is fixed in code."""
+    for var in ("MS_TENANT_ID", "RESEND_API_KEY", "LEAD_EMAIL_TO", "LEAD_WEBHOOK_URL", "HUBSPOT_PORTAL_ID", "HUBSPOT_FORM_GUID",
+                "SUPABASE_URL", "SUPABASE_SERVICE_KEY", "LEADS_SQLITE_PATH"):
+        monkeypatch.delenv(var, raising=False)
+    h = client.get("/api/v1/health").json()
+    assert h["persistence_enabled"] is False and h["lead_delivery_enabled"] is False and "expert_approved_rules" not in h
+    assert sum(h["rule_review_status"].values()) >= 20 and set(h["rule_review_status"]) <= {"verified", "verified_secondary", "pending_verification", "draft_law"}
+    monkeypatch.setenv("RESEND_API_KEY", "re_test"); monkeypatch.setenv("LEAD_EMAIL_TO", "team@example.com")
+    h = client.get("/api/v1/health").json()
+    assert h["lead_delivery_enabled"] is True and h["persistence_enabled"] is False        # email only: delivered, not stored
+    monkeypatch.setenv("LEADS_SQLITE_PATH", str(tmp_path / "leads.db"))
+    assert client.get("/api/v1/health").json()["persistence_enabled"] is True
+
+
 def test_uae_ct_endpoint_contract():
     r = client.post("/api/v1/uae/corporate-tax", json={"accounting_profit": 1_000_000, "revenue": 10_000_000})
     assert r.status_code == 200

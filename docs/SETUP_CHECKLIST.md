@@ -15,8 +15,10 @@ Checked on 7 December 2026: every calculator, the PDF working paper, the diagnos
 State of this copy:
 
 - The enquiry form is on (set up 7 December 2026, Resend route). Enquiries go to the `LEAD_EMAIL_TO` addresses and the visitor gets a copy with the PDF. The PDF working paper now needs the form to be filled in first.
-- Emails are sent from `tax@obliqueintel.com` for now, the only domain verified in Resend. When the four email records in `docs/DESIGNER_PLAN.md` are in Hover and Resend shows `obliqueconsult.com` as verified, change `LEAD_EMAIL_FROM` to `Oblique Tax Intelligence <tax@obliqueconsult.com>`.
-- Enquiries are not yet kept in a database (section 2). Until then the emails are the only record.
+- Enquiries go to `info@obliqueconsult.com`, `wahajs@obliqueconsult.com` and `alina@obliqueconsult.com`. Replies from the visitor go to the first address.
+- Emails are sent from `tax@obliqueintel.com`. Owner decision, 7 December 2026: `obliqueintel.com` is used for sending email for now, so no email records are needed in Hover. To move to an `@obliqueconsult.com` sender later, verify that domain in Resend and change `LEAD_EMAIL_FROM`.
+- Enquiries are kept in a database: Supabase project `oblique-tax` (reference `xgcuayxhgasqkjwloigu`, Mumbai), tables `leads` and `events`, set up as in section 2. Open Supabase, then Table editor, then `leads` to see them.
+- `/api/v1/health` shows whether this is working: `lead_delivery_enabled` and `persistence_enabled` should both be `true`.
 - The WhatsApp button opens a chat with Oblique's real number. Testers should not send test messages to it.
 - No visitor events are recorded (section 2, step 5).
 - Links to the tax game are hidden (section 3a).
@@ -40,13 +42,13 @@ Pick a mailbox route and set the variables in Railway → service → Variables.
 |---|---|---|
 | `APP_SECRET` | 32+ random characters | Signs PDF tokens. Generate with `openssl rand -hex 32`. |
 | `SITE_URL` | `https://tax.obliqueconsult.com` | Public origin for canonical links, the sitemap and social previews. No trailing slash. |
-| `LEAD_EMAIL_TO` | `info@obliqueconsult.com, wahaj@obliqueconsult.com` | Comma-separated. |
+| `LEAD_EMAIL_TO` | `info@obliqueconsult.com, wahajs@obliqueconsult.com, alina@obliqueconsult.com` | Comma-separated. The first address receives the visitor's replies. |
 | **Microsoft 365 route** | | Sends from a real @obliqueconsult.com mailbox via Graph. |
 | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | From Entra app registration | Application permission `Mail.Send`, admin-consented; restrict with an ApplicationAccessPolicy to the sender mailbox. |
 | `MS_SENDER` | `tax@obliqueconsult.com` | Create this shared mailbox or use an existing one. |
 | **or Resend route** | | 15 minutes, no Entra work. |
 | `RESEND_API_KEY` | From resend.com | Verify the `obliqueconsult.com` domain (SPF + DKIM DNS records Resend gives you). |
-| `LEAD_EMAIL_FROM` | `Oblique Tax Intelligence <tax@obliqueconsult.com>` | Must be on the verified domain. |
+| `LEAD_EMAIL_FROM` | `Oblique Tax Intelligence <tax@obliqueintel.com>` | Must be on a domain verified in Resend. `obliqueintel.com` is the verified one today. |
 
 The visitor now receives an acknowledgement from the same mailbox, with the PDF attached and replies routed to the first `LEAD_EMAIL_TO` address. It promises a reply "usually within one working day": change `REPLY_TIME` in `app/leads.py` if that is not your standard, or set `LEAD_AUTOREPLY=off`.
 
@@ -94,6 +96,8 @@ create index on public.events (name, at desc);
 create view public.events_daily as
   select date_trunc('day', at)::date as day, name, coalesce(nullif(calculator, ''), path) as page, source, count(*) as n
   from public.events group by 1, 2, 3, 4;
+-- Make the view obey the same access rules as the table it reads (a view skips them unless told otherwise)
+alter view public.events_daily set (security_invoker = on);
 ```
 
    No variable is needed beyond `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`. Optional: set `STATS_TOKEN` to a long random string and open `/api/v1/stats?token=<it>` for counts since the last deploy.
