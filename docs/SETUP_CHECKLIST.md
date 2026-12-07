@@ -7,7 +7,7 @@ Everything that has to happen outside this repository before the site is promote
 | | |
 | --- | --- |
 | Address | https://web-production-747ce.up.railway.app |
-| Railway project | `zonal-exploration` (service `web`) in Wahaj's Railway workspace |
+| Railway project | `oblique-tax-test` (service `web`) in Wahaj's Railway workspace |
 | Updates | Every push to `main` of `wahajsid/oblique-tax-intelligence` redeploys it in about 3 minutes |
 
 Checked on 7 December 2026: every calculator, the PDF working paper, the diagnostic and the Arabic pages work there.
