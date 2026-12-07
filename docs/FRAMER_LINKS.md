@@ -1,5 +1,7 @@
 # Links from obliqueconsult.com to the tax tools
 
+> Superseded for placement by [DESIGNER_NOTES.md](DESIGNER_NOTES.md), written after the December 2026 scan of the live site, which now has its own `/free-tools` hub. This file remains the longer link table.
+
 Paste these into Framer. Each link names the page it sits on in `utm_source`, so every enquiry and every counted event shows which page sent the visitor. Replace `tax.obliqueconsult.com` if the subdomain differs.
 
 `?example=<name>` opens a calculator with that example already loaded.
