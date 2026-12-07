@@ -51,9 +51,9 @@ One front door for everything free: **`/free-tools`**. The top menu gets a singl
 | Tue 15 Dec | Game launch. Nothing to change on the site: the boxes switch over at midnight UAE time. | None |
 | Fri 1 Jan 2027 | Prizes start, if the legal check is done. Add the prize line in section 4. | Wahaj confirms prizes are on. |
 
-## Switching on the two addresses in Hover
+## The two addresses are switched on
 
-The tax tools go live at `tax.obliqueconsult.com` and the game at `play.obliqueconsult.com` once four records are added in Hover. Open Hover, choose `obliqueconsult.com`, then the DNS tab, and add all four.
+`https://tax.obliqueconsult.com` and `https://play.obliqueconsult.com` both work as of 7 December 2026. The four Hover records below are in place and must stay: removing one takes that address down.
 
 | Type | Host | Value |
 | --- | --- | --- |
@@ -63,11 +63,9 @@ The tax tools go live at `tax.obliqueconsult.com` and the game at `play.obliquec
 | TXT | `_railway-verify.play` | `railway-verify=3e1510cd82c8d9070449b7a7fc053cb223d30361534af23e3ae3dadd4ca9c267` |
 
 - These records do not change the Framer site or the company's email.
-- Each address usually starts working within minutes and can take up to an hour. The security certificate is issued automatically.
-- Until then, the tax tools can be previewed at `https://web-production-747ce.up.railway.app`. Use that address for looking only. Every link placed on the website must use `tax.obliqueconsult.com` or `play.obliqueconsult.com`.
+- Every link placed on the website must use `tax.obliqueconsult.com` or `play.obliqueconsult.com`, never a `railway.app` address.
+- The game shows sample questions until the first quiz on 15 December 2026.
 - No email records are needed. For now both products send email from `obliqueintel.com`.
-
-Copy each value exactly, with no spaces or line breaks added. Tell Wahaj when all four records are in, so the addresses can be checked.
 
 ## 3. Tax tools: placements
 

@@ -6,8 +6,8 @@ Everything that has to happen outside this repository before the site is promote
 
 | | |
 | --- | --- |
-| Address | https://web-production-747ce.up.railway.app |
-| Railway project | `oblique-tax-test` (service `web`) in Wahaj's Railway workspace |
+| Address | https://tax.obliqueconsult.com (also answers at https://web-production-747ce.up.railway.app) |
+| Railway project | `oblique-tax` (service `web`) in Wahaj's Railway workspace. Named `oblique-tax-test` until 7 December 2026. |
 | Updates | Every push to `main` of `wahajsid/oblique-tax-intelligence` redeploys it in about 3 minutes |
 
 Checked on 7 December 2026: every calculator, the PDF working paper, the diagnostic and the Arabic pages work there.
@@ -24,14 +24,16 @@ State of this copy:
 - Links to the tax game are hidden (section 3a).
 - Search engines are told not to list it (section 4).
 
-`tax.obliqueconsult.com` was added to this service on 7 December 2026. It starts working once these two records are in Hover (domain `obliqueconsult.com`, DNS tab):
+`tax.obliqueconsult.com` is switched on (7 December 2026). The two Hover records are in, Railway has checked ownership and issued the security certificate, `SITE_URL` is set to `https://tax.obliqueconsult.com` and the Railway project is renamed `oblique-tax`.
 
 | Type | Host | Value |
 | --- | --- | --- |
 | CNAME | `tax` | `c82fw7rd.up.railway.app` |
 | TXT | `_railway-verify.tax` | `railway-verify=dd1bb0191f473529d78263c31f045f4d33e2147199c2401ae791e1d9023916d3` |
 
-One service runs both the Railway address and the live address. When the live address works, set `SITE_URL=https://tax.obliqueconsult.com` and rename the Railway project to `oblique-tax`. Mark test enquiries with "TEST" in the message.
+One service answers on both the Railway address and the live address. Keep the two Hover records in place: removing either one takes the address down. Mark test enquiries with "TEST" in the message.
+
+Still off, each a single variable in Railway: `GAME_LIVE` (section 3a, switch on when the first quiz opens on 15 December 2026) and `SITE_INDEXABLE` (section 4, after the tax sign-off).
 
 
 ## 1. Go live with enquiries (one hour)
