@@ -2,6 +2,27 @@
 
 Everything that has to happen outside this repository before the site is promoted. Owner: Wahaj. Nothing here needs code changes unless marked.
 
+## 0. The hosted copy for team testing
+
+| | |
+| --- | --- |
+| Address | https://web-production-747ce.up.railway.app |
+| Railway project | `zonal-exploration` (service `web`) in Wahaj's Railway workspace |
+| Updates | Every push to `main` of `wahajsid/oblique-tax-intelligence` redeploys it in about 3 minutes |
+
+Checked on 7 December 2026: every calculator, the PDF working paper, the diagnostic and the Arabic pages work there.
+
+No variables are set on it yet, so on this copy:
+
+- The enquiry form is hidden. Visitors see the WhatsApp button and the contact link instead. Section 1 switches the form on.
+- The WhatsApp button opens a chat with Oblique's real number. Testers should not send test messages to it.
+- Results are not saved and no events are recorded.
+- Links to the tax game are hidden (section 3a).
+- Search engines are told not to list it (section 4).
+
+When `tax.obliqueconsult.com` goes live, either add that address to this service, or create a second service for it and keep this one for testing. A second service keeps test enquiries away from real ones.
+
+
 ## 1. Go live with enquiries (one hour)
 
 Pick a mailbox route and set the variables in Railway → service → Variables. The form, the PDF gate and the rule-change subscription all switch on by themselves.
