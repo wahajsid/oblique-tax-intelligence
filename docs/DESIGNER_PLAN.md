@@ -45,11 +45,25 @@ One front door for everything free: **`/free-tools`**. The top menu gets a singl
 
 | When | What | Depends on |
 | --- | --- | --- |
-| Now | Tax tools: the `/free-tools` group, the menu item, and the line under each quick tool | `tax.obliqueconsult.com` being switched on. Wahaj confirms. |
+| Now | Tax tools: the `/free-tools` group, the menu item, and the line under each quick tool | `tax.obliqueconsult.com` being switched on with the two Hover records below. |
 | Now | Tax tools: home band, service page rows, article call-outs, contact line, Arabic links | Same |
 | By Mon 14 Dec | Game: the "Learn and play" group, footer link, home band with the two boxes | `play.obliqueconsult.com` being switched on. Before launch the boxes say "opens on 15 Dec 2026" by themselves, so they can be placed early. |
 | Tue 15 Dec | Game launch. Nothing to change on the site: the boxes switch over at midnight UAE time. | None |
 | Fri 1 Jan 2027 | Prizes start, if the legal check is done. Add the prize line in section 4. | Wahaj confirms prizes are on. |
+
+## Switching on tax.obliqueconsult.com in Hover
+
+The tax tools go live at `tax.obliqueconsult.com` once two records are added in Hover. Open Hover, choose `obliqueconsult.com`, then the DNS tab, and add both.
+
+| Type | Host | Value |
+| --- | --- | --- |
+| CNAME | `tax` | `c82fw7rd.up.railway.app` |
+| TXT | `_railway-verify.tax` | `railway-verify=dd1bb0191f473529d78263c31f045f4d33e2147199c2401ae791e1d9023916d3` |
+
+- These records do not change the Framer site or the company's email.
+- The address usually starts working within minutes and can take up to an hour. The security certificate is issued automatically.
+- Until then, the tools can be previewed at `https://web-production-747ce.up.railway.app`. Use that address for looking only. Every link placed on the website must use `tax.obliqueconsult.com`.
+- The record for `play.obliqueconsult.com` will be sent separately before 15 December 2026.
 
 ## 3. Tax tools: placements
 

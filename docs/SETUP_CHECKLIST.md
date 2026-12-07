@@ -20,7 +20,14 @@ No variables are set on it yet, so on this copy:
 - Links to the tax game are hidden (section 3a).
 - Search engines are told not to list it (section 4).
 
-When `tax.obliqueconsult.com` goes live, either add that address to this service, or create a second service for it and keep this one for testing. A second service keeps test enquiries away from real ones.
+`tax.obliqueconsult.com` was added to this service on 7 December 2026. It starts working once these two records are in Hover (domain `obliqueconsult.com`, DNS tab):
+
+| Type | Host | Value |
+| --- | --- | --- |
+| CNAME | `tax` | `c82fw7rd.up.railway.app` |
+| TXT | `_railway-verify.tax` | `railway-verify=dd1bb0191f473529d78263c31f045f4d33e2147199c2401ae791e1d9023916d3` |
+
+One service runs both the Railway address and the live address. When the live address works, set `SITE_URL=https://tax.obliqueconsult.com` and rename the Railway project to `oblique-tax`. Mark test enquiries with "TEST" in the message.
 
 
 ## 1. Go live with enquiries (one hour)
@@ -96,7 +103,7 @@ Later, if you want a CRM: keep Supabase as the record and add `HUBSPOT_PORTAL_ID
 
 | Record | Value |
 |---|---|
-| `tax.obliqueconsult.com` CNAME | the Railway domain (Railway → Settings → Domains → Add) |
+| `tax.obliqueconsult.com` CNAME | `c82fw7rd.up.railway.app`, plus the TXT record in section 0 |
 | `play.obliqueconsult.com` CNAME | the game's host |
 | Resend/M365 SPF, DKIM, DMARC | as issued; one SPF record only, merge includes |
 
