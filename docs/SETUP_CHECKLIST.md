@@ -12,11 +12,13 @@ Everything that has to happen outside this repository before the site is promote
 
 Checked on 7 December 2026: every calculator, the PDF working paper, the diagnostic and the Arabic pages work there.
 
-No variables are set on it yet, so on this copy:
+State of this copy:
 
-- The enquiry form is hidden. Visitors see the WhatsApp button and the contact link instead. Section 1 switches the form on.
+- The enquiry form is on (set up 7 December 2026, Resend route). Enquiries go to the `LEAD_EMAIL_TO` addresses and the visitor gets a copy with the PDF. The PDF working paper now needs the form to be filled in first.
+- Emails are sent from `tax@obliqueintel.com` for now, the only domain verified in Resend. When the four email records in `docs/DESIGNER_PLAN.md` are in Hover and Resend shows `obliqueconsult.com` as verified, change `LEAD_EMAIL_FROM` to `Oblique Tax Intelligence <tax@obliqueconsult.com>`.
+- Enquiries are not yet kept in a database (section 2). Until then the emails are the only record.
 - The WhatsApp button opens a chat with Oblique's real number. Testers should not send test messages to it.
-- Results are not saved and no events are recorded.
+- No visitor events are recorded (section 2, step 5).
 - Links to the tax game are hidden (section 3a).
 - Search engines are told not to list it (section 4).
 

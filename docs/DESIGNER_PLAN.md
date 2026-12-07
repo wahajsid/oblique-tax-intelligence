@@ -65,6 +65,17 @@ The tax tools go live at `tax.obliqueconsult.com` once two records are added in 
 - Until then, the tools can be previewed at `https://web-production-747ce.up.railway.app`. Use that address for looking only. Every link placed on the website must use `tax.obliqueconsult.com`.
 - The record for `play.obliqueconsult.com` will be sent separately before 15 December 2026.
 
+**Email records, same place in Hover.** Four more records let the tools and the game send email from `@obliqueconsult.com` addresses. They sit on their own sub-names, so the company's Microsoft 365 email is not affected. Please do not change the existing records for the main domain.
+
+| Type | Host | Value | Priority |
+| --- | --- | --- | --- |
+| TXT | `resend._domainkey` | `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCg+rLa4ISSJXohHQLykSIVw0KUqMdS2/x7PKEY4Q1TDZBpwCSaOiQQA0ufUIBZeNStpAqsuHqiwKWwh6OMNTIRwlweTfO+1b+UDQBBFldgYZXDAE/qh5tMZurmOeH3RX1D6GoOU7abRfkDR0dODNJy4oS3GC0SDh2/dwat6tiWMQIDAQAB` | |
+| MX | `send` | `feedback-smtp.eu-west-1.amazonses.com` | 10 |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` | |
+| CNAME | `rsend` | `send.forge.rmta.net` | |
+
+Copy each value exactly, with no spaces or line breaks added. Tell Wahaj when all six records are in, so the addresses can be checked.
+
 ## 3. Tax tools: placements
 
 The full list, with the wording and link for every row, is in **`docs/DESIGNER_NOTES.md`** in the same folder as this file. In priority order:
