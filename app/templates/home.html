@@ -78,6 +78,7 @@
   </div>
 </section>
 
+{% if site.game_live %}
 <section class="section">
   <div class="wrap game-strip">
     <div>
@@ -92,6 +93,7 @@
     <div id="leaderboard-slot" class="leaderboard-slot" data-src="{{ site.game_url }}/embed/leaderboard" aria-label="{{ t("Monthly leaderboard") }}"></div>
   </div>
 </section>
+{% endif %}
 
 
 <section class="section">

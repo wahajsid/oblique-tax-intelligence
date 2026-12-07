@@ -62,3 +62,23 @@ def test_static_caching_compression_and_docs_removed():
     assert client.get("/docs").status_code == 404 and client.get("/redoc").status_code == 404 and client.get("/openapi.json").status_code == 200
     assert client.get("/", headers={"X-Forwarded-Proto": "https"}).headers.get("strict-transport-security")
     assert client.get("/static/img/og.png").status_code == 200
+
+
+def test_game_links_hidden_until_the_game_is_live():
+    """Links to the tax game appear only when GAME_LIVE is set, so nobody is sent to an address that isn't open yet."""
+    from fastapi.testclient import TestClient
+    from app import main
+
+    client = TestClient(main.app)
+    was = main.SITE["game_live"]
+    try:
+        main.SITE["game_live"] = False
+        for path in ("/", "/uae/corporate-tax", "/vat"):
+            assert "play.obliqueconsult.com" not in client.get(path).text, path
+        main.SITE["game_live"] = True
+        home = client.get("/").text
+        assert "play.obliqueconsult.com/quiz/ct?utm_source=tax-tools" in home
+        assert "Tax Game" in home
+        assert "play.obliqueconsult.com/quiz/vat" in client.get("/vat").text
+    finally:
+        main.SITE["game_live"] = was

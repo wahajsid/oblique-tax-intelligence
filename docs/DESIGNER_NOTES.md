@@ -1,6 +1,6 @@
 # Notes for the designer: linking the tax tools into obliqueconsult.com
 
-Prepared 7 December 2026 from a scan of the live site. Replace `tax.obliqueconsult.com` if the tools sit at a different address.
+Prepared 7 December 2026 from a scan of the live site. This is the detail for the tax tools. The overall plan for the tax tools and the tax game together, with dates, is in `DESIGNER_PLAN.md`. Replace `tax.obliqueconsult.com` if the tools sit at a different address.
 
 ## What this is
 

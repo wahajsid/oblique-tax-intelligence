@@ -81,6 +81,13 @@ Later, if you want a CRM: keep Supabase as the record and add `HUBSPOT_PORTAL_ID
 
 Then on the Framer site add "Tax tools" to the main nav and footer pointing at the subdomain (see docs/DEPLOY.md for placement).
 
+## 3a. The tax game (from 15 December 2026)
+
+Links to the tax game are hidden until it is live, so no visitor is sent to an address that is not open yet.
+
+- When `play.obliqueconsult.com` opens the game, set `GAME_LIVE=true` in Railway. The menu, the home page band, the footer and the lines under the Corporate Tax and VAT calculators then appear.
+- The game links back to these tools when its own `NEXT_PUBLIC_TAX_TOOLS_URL` is set to this site's address.
+
 ## 4. Search and indexing (after tax sign-off only)
 
 - Set `SITE_INDEXABLE=true` in Railway. Until then every page is `noindex`.

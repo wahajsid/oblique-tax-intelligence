@@ -61,7 +61,7 @@
   </form>
   {% include "_result_shell.html" %}
 </div>
-<p class="wrap small muted" style="margin-top:-30px;padding-bottom:40px">{{ t("Done with the numbers?") }} <a href="{{ site.game_url }}/quiz/ct{{ site.game_utm }}">{{ t("Try today's Corporate Tax quiz →") }}</a></p>
+{% if site.game_live %}<p class="wrap small muted" style="margin-top:-30px;padding-bottom:40px">{{ t("Done with the numbers?") }} <a href="{{ site.game_url }}/quiz/ct{{ site.game_utm }}">{{ t("Try today's Corporate Tax quiz →") }}</a></p>{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>

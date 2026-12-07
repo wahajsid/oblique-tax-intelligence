@@ -122,9 +122,13 @@ async def invalid_request(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
+# Links to the tax game (a separate site) stay hidden until it is live.
+# Set GAME_LIVE=true once play.obliqueconsult.com opens the game.
+GAME_LIVE = os.environ.get("GAME_LIVE", "").strip().lower() in ("1", "true", "yes")
+
 SITE = {"name": "Oblique Tax Intelligence", "company": "Oblique Consult", "tagline": "Tax clarity. In seconds.",
         "company_url": "https://www.obliqueconsult.com/", "contact_url": "https://www.obliqueconsult.com/contact-us",
-        "game_url": "https://play.obliqueconsult.com", "game_utm": "?utm_source=tax-tools",
+        "game_url": "https://play.obliqueconsult.com", "game_utm": "?utm_source=tax-tools", "game_live": GAME_LIVE,
         "booking_url": "https://calendly.com/alina-obliqueconsult/30min", "asset_v": ASSET_V,
         "whatsapp": WHATSAPP, "reviewer": TEAM.get("reviewer") or {}, "proof": TEAM.get("proof") or [], "turnstile_site_key": TURNSTILE_SITE_KEY,
         "version": __version__, "indexable": INDEXABLE,
