@@ -49,8 +49,9 @@
       <label class="check"><input type="checkbox" name="elect_qfzp"> {{ t("Meets Qualifying Free Zone Person conditions") }}</label>
       <div class="two">
         <div class="field"><label>{{ t("Qualifying income") }}</label><input type="number" name="qualifying_income" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Non-qualifying revenue") }}</label><input type="number" name="non_qualifying_revenue" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Non-qualifying revenue") }} <span class="hint" title="{{ t("Count only revenue inside the de minimis test. Leave out the excluded revenue entered in the next box.") }}">?</span></label><input type="number" name="non_qualifying_revenue" value="0" min="0" step="any"></div>
       </div>
+      <div class="field"><label>{{ t("Revenue left out of the de minimis test") }} <span class="hint" title="{{ t("Revenue of a domestic or foreign Permanent Establishment, Free Zone property income taxed at 9% (commercial property let to non-Free Zone Persons, and any non-commercial property), and intellectual property income that is not Qualifying Income. Leave these amounts out of non-qualifying revenue too.") }}">?</span></label><input type="number" name="de_minimis_excluded_revenue" value="0" min="0" step="any"></div>
       <label class="check"><input type="checkbox" name="is_mne_constituent"> {{ t("Part of a multinational group") }}</label>
       <div class="field"><label>{{ t("Group consolidated revenue (EUR)") }} <span class="hint" title="DMTT applies from EUR 750m">?</span></label><input type="number" name="mne_group_revenue_eur" value="0" min="0" step="any"></div>
     </details>

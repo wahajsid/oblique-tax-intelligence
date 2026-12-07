@@ -322,7 +322,10 @@
     "Small business": "منشأة صغيرة",
     "Free Zone trader": "تاجر في منطقة حرة",
     "Losses brought forward": "خسائر مرحّلة",
-    "period, adjustments, losses, Free Zone, group": "الفترة، التسويات، الخسائر، المنطقة الحرة، المجموعة"
+    "period, adjustments, losses, Free Zone, group": "الفترة، التسويات، الخسائر، المنطقة الحرة، المجموعة",
+    "Revenue left out of the de minimis test": "الإيرادات المستثناة من اختبار الحد الأدنى",
+    "Revenue of a domestic or foreign Permanent Establishment, Free Zone property income taxed at 9% (commercial property let to non-Free Zone Persons, and any non-commercial property), and intellectual property income that is not Qualifying Income. Leave these amounts out of non-qualifying revenue too.": "إيرادات المنشأة الدائمة المحلية أو الأجنبية، ودخل عقارات المنطقة الحرة الخاضع لنسبة 9% (العقارات التجارية المؤجرة لغير أشخاص المنطقة الحرة، وأي عقار غير تجاري)، ودخل الملكية الفكرية الذي ليس دخلاً مؤهلاً. استبعد هذه المبالغ من الإيرادات غير المؤهلة أيضاً.",
+    "Count only revenue inside the de minimis test. Leave out the excluded revenue entered in the next box.": "احتسب فقط الإيرادات الداخلة في اختبار الحد الأدنى. استبعد الإيرادات المستثناة المدخلة في الخانة التالية."
   },
   "uae_ct_engine": {
     "Add: non-deductible expenses": "يُضاف: مصروفات غير قابلة للخصم",
@@ -371,7 +374,12 @@
     "Revenue exceeded AED {} in a previous tax period, so the relief is lost permanently.": "تجاوزت الإيرادات {} درهم في فترة ضريبية سابقة، لذا فُقد الإعفاء نهائياً.",
     "Small Business Relief was applied without confirming that revenue stayed within AED {} in every previous tax period.": "طُبّق إعفاء الأعمال الصغيرة دون تأكيد بقاء الإيرادات ضمن {} درهم في كل فترة ضريبية سابقة.",
     "The relief requires revenue of AED {} or less in the current AND every previous tax period. Confirm no earlier period exceeded the threshold; if one did, the relief is not available for this or any later period.": "يشترط الإعفاء إيرادات لا تتجاوز {} درهم في الفترة الحالية وفي كل فترة ضريبية سابقة. تأكد من عدم تجاوز الحد في أي فترة سابقة؛ فإن حدث، لا يتاح الإعفاء لهذه الفترة ولا لأي فترة لاحقة.",
-    "Tax losses are created only if the entity files a return; losses can be carried forward indefinitely subject to a 50% continuity-of-ownership test.": "تنشأ الخسائر الضريبية فقط إذا قدّمت المنشأة إقراراً؛ ويمكن ترحيل الخسائر دون حد زمني بشرط اختبار استمرارية الملكية بنسبة 50%."
+    "Tax losses are created only if the entity files a return; losses can be carried forward indefinitely subject to a 50% continuity-of-ownership test.": "تنشأ الخسائر الضريبية فقط إذا قدّمت المنشأة إقراراً؛ ويمكن ترحيل الخسائر دون حد زمني بشرط اختبار استمرارية الملكية بنسبة 50%.",
+    "Revenue in the de minimis test (total revenue less revenue the law leaves out)": "الإيرادات الداخلة في اختبار الحد الأدنى (إجمالي الإيرادات ناقصاً الإيرادات التي يستثنيها القانون)",
+    "Small Business Relief: tax period end not given": "إعفاء الأعمال الصغيرة: لم تُحدَّد نهاية الفترة الضريبية",
+    "The relief only covers tax periods ending on or before {}. Enter the tax period end date to confirm that it applies to this period.": "يشمل الإعفاء فقط الفترات الضريبية التي تنتهي في {} أو قبله. أدخل تاريخ نهاية الفترة الضريبية للتأكد من انطباقه على هذه الفترة.",
+    "Oblique confirms the cut-off against your period end.": "تتحقق أوبليك من تاريخ الانتهاء مقابل نهاية فترتك.",
+    "Small Business Relief was applied without a tax period end date.": "طُبِّق إعفاء الأعمال الصغيرة من دون تاريخ نهاية الفترة الضريبية."
   },
   "vat_page": {
     "UAE VAT calculator": "حاسبة ضريبة القيمة المضافة في الإمارات",
@@ -898,7 +906,8 @@
     "Oblique Consult advises businesses and individuals on tax in the UAE and Saudi Arabia: Corporate Tax, VAT, zakat and income tax, withholding tax, transfer pricing and relocation.": "تقدّم أوبليك كونسلت المشورة الضريبية للشركات والأفراد في الإمارات والسعودية: ضريبة الشركات، وضريبة القيمة المضافة، والزكاة وضريبة الدخل، وضريبة الاستقطاع، وتسعير التحويل، والانتقال.",
     "The calculators are free. Our work starts where a calculator stops: applying the rules to your facts and giving you a reviewed, written position.": "الحاسبات مجانية. يبدأ عملنا حيث تتوقف الحاسبة: تطبيق القواعد على وقائعك وتزويدك برأي مكتوب ومُراجَع.",
     "How we can help with this result": "كيف نساعدك في هذه النتيجة",
-    "A complimentary 30-minute call to scope it, then a fixed-fee proposal before any work starts.": "مكالمة مجانية لمدة 30 دقيقة لتحديد نطاق العمل، ثم عرض بأتعاب ثابتة قبل بدء أي عمل."
+    "A complimentary 30-minute call to scope it, then a fixed-fee proposal before any work starts.": "مكالمة مجانية لمدة 30 دقيقة لتحديد نطاق العمل، ثم عرض بأتعاب ثابتة قبل بدء أي عمل.",
+    "Revenue left out of the de minimis test": "الإيرادات المستثناة من اختبار الحد الأدنى"
   },
   "deadlines": {
     "Filing deadline": "موعد التقديم",

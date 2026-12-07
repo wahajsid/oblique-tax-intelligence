@@ -112,7 +112,7 @@ CALCULATOR_SERVICES: dict[str, list[str]] = {
 
 FLAG_SERVICES: dict[str, str] = {
     "qfzp_de_minimis_breached": "free_zone_review", "fz_not_qfzp": "free_zone_review",
-    "sbr_not_available": "sbr_check", "sbr_prior_periods_unconfirmed": "sbr_check", "sbr_extension_unverified": "sbr_check",
+    "sbr_not_available": "sbr_check", "sbr_period_end_missing": "sbr_check", "sbr_prior_periods_unconfirmed": "sbr_check", "sbr_extension_unverified": "sbr_check",
     "dmtt_in_scope": "dmtt_assessment", "tp_documentation": "tp_documentation", "interest_limitation_untested": "uae_ct_review",
     "participation_exemption_conditions": "uae_ct_review",
     "vat_registration_required": "vat_registration", "partial_exemption": "partial_exemption", "exempt_supply": "partial_exemption",

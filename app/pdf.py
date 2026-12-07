@@ -519,7 +519,7 @@ FIELD_LABELS = {
     "brought_forward_losses": "Brought-forward tax losses", "foreign_tax_credit": "Foreign tax credit", "net_interest_expense": "Net interest expense",
     "tax_ebitda": "Tax-EBITDA", "elect_small_business_relief": "Elect Small Business Relief (revenue ≤ AED 3m, periods ending by 31 Dec 2029)",
     "prior_periods_within_threshold": "Was revenue AED 3m or less in every previous tax period?", "is_free_zone_person": "Free Zone Person",
-    "elect_qfzp": "Meets Qualifying Free Zone Person conditions", "qualifying_income": "Qualifying income", "non_qualifying_revenue": "Non-qualifying revenue",
+    "elect_qfzp": "Meets Qualifying Free Zone Person conditions", "qualifying_income": "Qualifying income", "non_qualifying_revenue": "Non-qualifying revenue", "de_minimis_excluded_revenue": "Revenue left out of the de minimis test",
     "is_mne_constituent": "Part of a multinational group", "mne_group_revenue_eur": "Group consolidated revenue (EUR)",
     "scope_confirmed": "My facts fit this calculator.", "special_regime": "Any special regime, exemption or relief not covered above?",
     "jurisdiction": "Jurisdiction", "mode": "Mode", "amount": "Amount", "rate_type": "Supply type", "standard_rated_sales": "Standard-rated sales",

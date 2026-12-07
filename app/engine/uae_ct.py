@@ -47,6 +47,7 @@ class UAECorporateTaxInput(BaseModel):
     elect_qfzp: bool = False
     qualifying_income: Decimal = Field(ZERO, ge=0)
     non_qualifying_revenue: Decimal = Field(ZERO, ge=0)
+    de_minimis_excluded_revenue: Decimal = Field(ZERO, ge=0, description="Revenue left out of both sides of the de minimis test: Permanent Establishment revenue, specified Free Zone property revenue and non-qualifying intellectual property revenue")
     elect_small_business_relief: bool = False
     prior_periods_within_threshold: Answer = Field("unknown", description="Was revenue AED 3,000,000 or less in EVERY previous tax period since 1 June 2023? Once exceeded, the relief is lost for all later periods.")
     is_mne_constituent: bool = False
@@ -155,6 +156,11 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
     if inp.elect_small_business_relief:
         if sbr_eligible and period_ok:
             regime = "small_business_relief"
+            if inp.period_end is None and r_sbr["effective_to"]:
+                res.flag(Flag("sbr_period_end_missing", "high", "Small Business Relief: tax period end not given",
+                              "The relief only covers tax periods ending on or before {}. Enter the tax period end date to confirm that it applies to this period.".format(r_sbr["effective_to"]),
+                              "Oblique confirms the cut-off against your period end."))
+                res.review_reasons.append("Small Business Relief was applied without a tax period end date.")
             if inp.prior_periods_within_threshold == "unknown":
                 res.flag(Flag("sbr_prior_periods_unconfirmed", "high", "Small Business Relief: prior-period revenue not confirmed",
                               "The relief requires revenue of AED 3,000,000 or less in the current AND every previous tax period. Confirm no earlier period exceeded the threshold; if one did, the relief is not available for this or any later period.",
@@ -181,7 +187,12 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
                           "Oblique can review whether a prior-period election was validly made and the consequences of exceeding the threshold."))
 
     if regime == "standard" and inp.is_free_zone_person and inp.elect_qfzp:
-        de_minimis_cap = min(param(r_qfzp, "de_minimis_pct") * inp.revenue, param(r_qfzp, "de_minimis_abs")) if inp.revenue else ZERO
+        # Cabinet Decision No. 100 of 2023, Article 4: some revenue is left out of BOTH total and non-qualifying revenue.
+        test_revenue = max(inp.revenue - inp.de_minimis_excluded_revenue, ZERO)
+        if inp.de_minimis_excluded_revenue:
+            res.add(TraceStep("Revenue in the de minimis test (total revenue less revenue the law leaves out)", m(test_revenue),
+                              formula=f"{inp.revenue:,.0f} - {inp.de_minimis_excluded_revenue:,.0f}", rule_id=r_qfzp["rule_id"], kind="info"))
+        de_minimis_cap = min(param(r_qfzp, "de_minimis_pct") * test_revenue, param(r_qfzp, "de_minimis_abs")) if test_revenue else ZERO
         res.add(TraceStep("QFZP de minimis cap on non-qualifying revenue (lower of 5% revenue and AED 5m)", m(de_minimis_cap), rule_id=r_qfzp["rule_id"], kind="info"))
         if inp.non_qualifying_revenue > de_minimis_cap:
             res.flag(Flag("qfzp_de_minimis_breached", "high", "QFZP status lost: de minimis breached",

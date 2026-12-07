@@ -330,3 +330,52 @@ def test_zakat_result_stays_review_required_until_sign_off():
     r = ksa_zakat.calculate(ksa_zakat.KSAZakatInput(share_capital=4_000_000, book_net_profit=100_000, scope_confirmed=True, special_regime="no"))
     assert ksa_zakat.ZAKAT_BASE_SIGNED_OFF is False
     assert r.outcome == "REVIEW_REQUIRED" and any(f.code == "zakat_base_signoff" for f in r.flags)
+
+
+# ---- Owner's review cases, 7 December 2026 ---------------------------------
+def test_uae_ct_owner_rate_cases():
+    std = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=400_000, revenue=5_000_000))
+    # (400,000 - 375,000) x 9% = 2,250
+    assert std.outputs["regime"] == "standard" and std.outputs["corporate_tax_payable"] == 2_250.0
+    qfzp = uae_ct.calculate(uae_ct.UAECorporateTaxInput(
+        accounting_profit=100_000, revenue=10_000_000, is_free_zone_person=True, elect_qfzp=True, qualifying_income=0))
+    # A confirmed QFZP: 100,000 x 9% = 9,000, with no AED 375,000 band
+    assert qfzp.outputs["regime"] == "qfzp" and qfzp.outputs["corporate_tax_payable"] == 9_000.0
+    # Status not confirmed: never default to the QFZP result
+    unknown = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=100_000, revenue=10_000_000, is_free_zone_person=True))
+    assert unknown.outputs["regime"] == "standard" and any(f.code == "fz_not_qfzp" for f in unknown.flags)
+
+
+def test_uae_ct_de_minimis_leaves_out_excluded_revenue():
+    base = dict(accounting_profit=1_000_000, revenue=12_000_000, is_free_zone_person=True, elect_qfzp=True,
+                qualifying_income=900_000, de_minimis_excluded_revenue=2_000_000)
+    # Test revenue = 12m - 2m of Permanent Establishment revenue = 10m ; cap = min(5% x 10m, 5m) = 500,000
+    breach = uae_ct.calculate(uae_ct.UAECorporateTaxInput(**base, non_qualifying_revenue=550_000))
+    flag = next(f for f in breach.flags if f.code == "qfzp_de_minimis_breached")
+    assert "550,000" in flag.detail and "500,000" in flag.detail          # over by 50,000
+    assert "standard Taxable Person" in flag.detail                       # ordinary rules, not a flat 9%
+    assert breach.outputs["regime"] == "standard"
+    assert breach.outputs["corporate_tax_payable"] == (1_000_000 - 375_000) * 0.09
+    within = uae_ct.calculate(uae_ct.UAECorporateTaxInput(**base, non_qualifying_revenue=500_000))
+    assert within.outputs["regime"] == "qfzp" and not any(f.code == "qfzp_de_minimis_breached" for f in within.flags)
+    # Without the exclusion the cap would be 600,000 and the breach would be missed
+    missed = uae_ct.calculate(uae_ct.UAECorporateTaxInput(**{**base, "de_minimis_excluded_revenue": 0}, non_qualifying_revenue=550_000))
+    assert missed.outputs["regime"] == "qfzp"
+
+
+def test_uae_ct_small_business_relief_owner_cases():
+    from datetime import date
+    sbr = lambda **k: uae_ct.calculate(uae_ct.UAECorporateTaxInput(
+        **{"accounting_profit": 400_000, "revenue": 3_000_000, "elect_small_business_relief": True,
+           "prior_periods_within_threshold": "yes", "period_end": date(2029, 12, 31), **k}))
+    assert sbr().outputs["regime"] == "small_business_relief"                       # exactly AED 3,000,000
+    assert sbr(revenue=3_000_001).outputs["regime"] == "standard"                   # one dirham over
+    assert sbr(prior_periods_within_threshold="no").outputs["regime"] == "standard"  # an earlier period breached
+    assert sbr(period_end=date(2030, 1, 1)).outputs["regime"] == "standard"         # one day after the cut-off
+    # No period end: the relief is shown, but flagged as unconfirmed
+    undated = sbr(period_end=None)
+    assert any(f.code == "sbr_period_end_missing" and f.severity == "high" for f in undated.flags)
+    assert not any(f.code == "sbr_period_end_missing" for f in sbr().flags)
+    # A QFZP cannot elect, and is NOT sent back to the 0% / 9% bands
+    q = sbr(is_free_zone_person=True, elect_qfzp=True, qualifying_income=0)
+    assert q.outputs["regime"] == "qfzp" and q.outputs["corporate_tax_payable"] == 400_000 * 0.09
