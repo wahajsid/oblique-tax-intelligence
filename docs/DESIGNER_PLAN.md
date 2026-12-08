@@ -186,10 +186,17 @@ Both products already use the site's navy `#141428`, aqua `#adebf2`, near-black 
 - Clicking either box opens the game in a new tab.
 - No box causes sideways scrolling on a phone.
 
+## 8. Tax accuracy corrections to existing pages
+
+Separate from the two new products. A review on 7 December 2026 found wording and calculator gaps on existing pages: the free zone guide, the mainland or free zone comparison, the four quick tools for Corporate Tax, de minimis, Small Business Relief and e-invoicing, and the transfer pricing and e-invoicing service pages. The owner approved the corrections on 8 December 2026.
+
+The exact text, the three calculator changes and the tests are in `docs/WEBSITE_CORRECTIONS.md`. This is an exception to rule 3 above: the quick calculators stay, but three of them need these fixes. Please do the English text first. It is wrong on the live site today.
+
 ## Where the detail lives
 
 | Topic | File |
 | --- | --- |
 | Every tax tool row, line and link | `docs/DESIGNER_NOTES.md` in the tax tools repository |
+| Tax accuracy corrections to existing pages and quick calculators | `docs/WEBSITE_CORRECTIONS.md` in the tax tools repository |
 | Game boxes, sizes and troubleshooting | `docs/FRAMER.md` in the game repository |
 | Design direction for the tax tools | `docs/DESIGN_DIRECTION.md` in the tax tools repository |

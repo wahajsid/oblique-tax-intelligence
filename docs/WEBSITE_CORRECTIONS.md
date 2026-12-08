@@ -1,8 +1,16 @@
 # Corrections to obliqueconsult.com: tax accuracy review, 7 December 2026
 
-For whoever edits the Framer site. Each item gives the text on the live page today and the text to replace it with. Every rule below was checked against the official text on 7 December 2026, and every test was run on the live tools in a real browser.
+For the designer who looks after the Framer site. Each item gives the text on the live page today and the text to replace it with. Every rule below was checked against the official text on 7 December 2026, and every test was run on the live tools in a real browser.
 
-The pages and calculators live in Framer, not in this repository. Nothing here has been changed on the website yet.
+The owner approved these corrections on 8 December 2026. The pages and calculators live in Framer, not in this repository, so nothing here has been changed on the website yet.
+
+## How to use this file
+
+1. Work through sections 1 to 5 in order. Text changes are marked "Now" and "Replace with". Copy the replacement text exactly.
+2. Three calculators need more than text: a label and link on the Corporate Tax calculator (section 1), one new input on the de minimis calculator (section 2), and one new input on the Small Business Relief checker (section 3).
+3. Each calculator section ends with a test table. Run those tests before publishing.
+4. Arabic text is a draft. Hold it until an Arabic reviewer has passed it. The English changes do not need to wait.
+5. Tell us when the changes are published. We will run every test in this file again on the live site.
 
 ## What was checked, and against what
 
@@ -63,18 +71,15 @@ The comparison table is already right. The Arabic address for this page shows th
 
 ### Corporate Tax calculator: `/free-tools/uae-corporate-tax-calculator`
 
-The calculator has no QFZP option. Recommended: label it for standard-rate taxpayers and link to the full calculator, which already has a QFZP path. This is a text change only.
+The calculator has no QFZP option. Decision: label it for standard-rate taxpayers and link to the full calculator, which already has a QFZP path. No QFZP path is to be built in Framer. This is a text change only.
 
 1. Under the introduction, add: "For businesses taxed at the standard rates: mainland companies, and free zone companies that are not Qualifying Free Zone Persons. A Qualifying Free Zone Person pays 0% on qualifying income and 9% on its other taxable income with no AED 375,000 band, so this result does not apply to it. Use the full calculator." Link "Use the full calculator" to `https://tax.obliqueconsult.com/uae/corporate-tax?example=freezone&utm_source=site-tool-ct`.
 2. "Two Rates" card, add a last sentence: "These bands do not apply to a Qualifying Free Zone Person."
 3. "Small Business Relief" card, add a last sentence: "Qualifying Free Zone Persons and members of large multinational groups cannot elect."
 
-If a QFZP path is built instead, it needs:
+Test after the change: taxable income AED 400,000 gives AED 2,250. The link opens the full calculator with the free zone example loaded.
 
-- A status choice with three options: "Standard rates" (the default), "Confirmed Qualifying Free Zone Person", and "Not sure".
-- For a confirmed QFZP, two inputs: qualifying income, and other taxable income. Tax is 9% of the other taxable income. The Small Business Relief box is switched off.
-- "Not sure" shows the standard-rate result, labelled as such, with a note to confirm the status. It never shows a QFZP result.
-- Tests: standard AED 400,000 gives AED 2,250. A QFZP with AED 100,000 of other taxable income gives AED 9,000.
+This link is extra. The line under the result box in `docs/DESIGNER_NOTES.md` stays as it is.
 
 ## 2. Free zone de minimis calculator: `/free-tools/uae-free-zone-de-minimis-calculator`
 
@@ -84,14 +89,14 @@ Article 4(3) of Cabinet Decision No. 100 of 2023 leaves three kinds of revenue o
 - Revenue attributable to a domestic or foreign Permanent Establishment of the QFZP.
 - Revenue from owning or exploiting intellectual property, except revenue related to qualifying income from qualifying intellectual property.
 
-Recommended: capture the exclusion as a third input.
+Decision: capture the exclusion as a third input.
 
 1. Add an input after "Total revenue": "Revenue left out of the test (AED)". Helper text: "Permanent Establishment revenue, free zone property revenue taxed at 9%, and intellectual property revenue that is not qualifying income."
 2. Rename the second input: "Non-qualifying revenue, not counting the revenue left out (AED)".
 3. Calculation: revenue in the test = total revenue less revenue left out. Threshold = the lower of 5% of revenue in the test and AED 5,000,000. Breach when non-qualifying revenue is more than the threshold.
 4. Result sentence: "The threshold is the lower of AED 5,000,000 and 5% of revenue in the test (AED X)."
 
-If no input is added, the minimum is to rename both inputs: "Total revenue, after leaving out excluded revenue (AED)" and "Non-qualifying revenue, after leaving out excluded revenue (AED)", and list the three exclusions under them.
+5. The new input is optional and starts at 0. If it is more than total revenue, treat revenue in the test as 0 and show: "Revenue left out cannot be more than total revenue."
 
 **"What Is Left Out" card.**
 
@@ -258,3 +263,15 @@ The Arabic address of this page shows older Arabic text with no transfer pricing
 - The full calculator at `tax.obliqueconsult.com` was checked against the same tests. It had two of the same gaps, now fixed: an input for revenue left out of the de minimis test, and a warning when Small Business Relief is applied with no tax period end date.
 
 All Arabic text above is a draft and needs an Arabic reviewer.
+
+## After publishing
+
+Tell us the day the changes go live. We then repeat, in a real browser on the live site:
+
+- The Corporate Tax calculator test in section 1.
+- The four de minimis tests in section 2.
+- The six Small Business Relief tests in section 3.
+- The e-invoicing penalty text and source link in section 4, for all three cohorts.
+- The transfer pricing wording in section 5.
+
+Anything that does not match comes back to you with the page, the input and the result we saw.
