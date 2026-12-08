@@ -4,6 +4,8 @@ For the designer who looks after the Framer site. Each item gives the text on th
 
 The owner approved these corrections on 8 December 2026. The pages and calculators live in Framer, not in this repository, so nothing here has been changed on the website yet.
 
+The designer's copy is the "Website corrections" tab of the shared designer document. If this file changes, change that tab too.
+
 ## How to use this file
 
 1. Work through sections 1 to 5 in order. Text changes are marked "Now" and "Replace with". Copy the replacement text exactly.
