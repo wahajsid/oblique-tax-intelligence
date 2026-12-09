@@ -165,7 +165,7 @@ Free calculators that run in the browser. No sign-up. Each gives an estimate, no
 
 Optional lines. Add under "## Free Tools" only when the condition is met.
 
-1. When the tax tools at tax.obliqueconsult.com are opened to search engines (today that site's robots.txt blocks all crawlers):
+1. When the tax tools at tax.obliqueconsult.com are opened to search engines (today that site's robots.txt blocks all crawlers). From that moment the tax tools also serve their own page list at `https://tax.obliqueconsult.com/llms.txt`:
    `- [Oblique Tax Intelligence](https://tax.obliqueconsult.com/): Full calculators for UAE and Saudi tax with the working shown, a PDF working paper and filing deadlines, in English and Arabic. An API description for software agents is at https://tax.obliqueconsult.com/openapi.json`
-2. From 15 December 2026, when the first quiz opens:
+2. From 15 December 2026, when the first quiz opens. The game already serves its own page list at `https://play.obliqueconsult.com/llms.txt`:
    `- [UAE Tax Game](https://play.obliqueconsult.com/): A free daily quiz of 10 Corporate Tax and 10 VAT questions, with a leaderboard`

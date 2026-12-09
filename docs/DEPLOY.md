@@ -15,7 +15,7 @@ Open the service → **Variables** → **New Variable**. Add these now:
 | Variable | Value | Why |
 | --- | --- | --- |
 | `APP_SECRET` | any long random string (40+ characters; a password generator is fine) | signs the PDF download tokens and hashes IPs; without it a new key is made on every restart |
-| `SITE_INDEXABLE` | leave unset (or `false`) until the tax team has signed off the rules; then `true` | controls `noindex` and robots.txt |
+| `SITE_INDEXABLE` | leave unset (or `false`) until the tax team has signed off the rules; then `true` | controls `noindex`, robots.txt and `/llms.txt`, the page list for AI assistants |
 
 Then add the email variables from section 4. Railway redeploys automatically when variables change.
 
