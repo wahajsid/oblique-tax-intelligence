@@ -31,12 +31,13 @@ class UAECorporateTaxInput(BaseModel):
     non_deductible_expenses: Decimal = Field(ZERO, ge=0)
     exempt_income: Decimal = Field(ZERO, ge=0)
     entertainment_expenses: Decimal = Field(ZERO, ge=0)
-    unrealised_gains_capital: Decimal = Field(ZERO, ge=0)
+    unrealised_gains_capital: Decimal = Field(ZERO, ge=0, description="Unrealised gains in accounting profit, including unrealised foreign exchange gains. Deducted only when elect_realisation_basis is true. (The field name is kept from an earlier version; it is not limited to capital assets.)")
+    elect_realisation_basis: bool = Field(False, description="Has the Taxable Person elected the realisation basis under Article 20(3) of the Corporate Tax Law? Without the election, unrealised gains stay in taxable income.")
     other_adjustments: Decimal = Field(ZERO)
 
     # Interest limitation
     net_interest_expense: Decimal = Field(ZERO, ge=0)
-    tax_ebitda: Decimal | None = Field(None)
+    tax_ebitda: Decimal | None = Field(None, description="EBITDA for the General Interest Deduction Limitation Rule (Ministerial Decision No. 126 of 2023, Article 9): taxable income before the rule, plus net interest expenditure, plus depreciation and amortisation. Not the EBITDA in the management accounts.")
 
     # Losses and credits
     brought_forward_losses: Decimal = Field(ZERO, ge=0)
@@ -51,6 +52,7 @@ class UAECorporateTaxInput(BaseModel):
     elect_small_business_relief: bool = False
     prior_periods_within_threshold: Answer = Field("unknown", description="Was revenue AED 3,000,000 or less in EVERY previous tax period since 1 June 2023? Once exceeded, the relief is lost for all later periods.")
     is_mne_constituent: bool = False
+    mne_group_revenue_at_least_aed_3_15bn: Answer = Field("unknown", description="Was the group's consolidated revenue AED 3,150,000,000 or more in the previous financial year (the Multinational Enterprises Group definition in Cabinet Resolution No. 44 of 2020)? Small Business Relief is barred for such a group's constituent companies. 'unknown' is treated as not confirmed, so the relief is not applied.")
     mne_group_revenue_eur: Decimal = Field(ZERO, ge=0)
 
     # Scope gate (V4 pattern)
@@ -110,22 +112,30 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
     if inp.net_interest_expense and inp.tax_ebitda is not None:
         cap = max(param(r_int, "ebitda_pct") * max(inp.tax_ebitda, ZERO), param(r_int, "safe_harbour"))
         interest_disallowed = max(inp.net_interest_expense - cap, ZERO)
-        res.add(TraceStep("Interest deduction cap (greater of 30% tax-EBITDA and AED 12m)", m(cap),
+        res.add(TraceStep("Interest deduction cap (greater of 30% of EBITDA and AED 12m)", m(cap),
                           formula=f"max(30% x {inp.tax_ebitda:,.0f}, 12,000,000)", rule_id=r_int["rule_id"], kind="info"))
         if interest_disallowed:
             taxable += interest_disallowed
             res.add(TraceStep("Add: net interest above cap (carried forward up to 10 periods)", m(interest_disallowed), rule_id=r_int["rule_id"]))
     elif inp.net_interest_expense and inp.net_interest_expense > param(r_int, "safe_harbour"):
         res.flag(Flag("interest_limitation_untested", "attention", "Interest limitation not tested",
-                      f"Net interest of AED {inp.net_interest_expense:,.0f} exceeds the AED 12m safe harbour but no tax-EBITDA was provided, so the 30% test could not be run.",
-                      "Oblique can compute tax-EBITDA and model the carry-forward of disallowed interest."))
+                      f"Net interest of AED {inp.net_interest_expense:,.0f} exceeds the AED 12m safe harbour but no EBITDA was provided, so the 30% test could not be run.",
+                      "Oblique can compute EBITDA for the interest cap and model the carry-forward of disallowed interest."))
 
     if inp.exempt_income:
         taxable -= inp.exempt_income
         res.add(TraceStep("Less: exempt income (participation exemption / exempt foreign PE)", m(-inp.exempt_income), rule_id=r_std["rule_id"]))
-    if inp.unrealised_gains_capital:
+    if inp.unrealised_gains_capital and inp.elect_realisation_basis:
         taxable -= inp.unrealised_gains_capital
-        res.add(TraceStep("Less: unrealised gains on capital assets (realisation basis)", m(-inp.unrealised_gains_capital), rule_id=r_std["rule_id"]))
+        res.add(TraceStep("Less: unrealised gains (realisation basis elected)", m(-inp.unrealised_gains_capital), rule_id=r_std["rule_id"],
+                          note="Article 20(3) of the Corporate Tax Law. Covers only the assets and liabilities within the election."))
+    elif inp.unrealised_gains_capital:
+        # Corporate Tax Law, Article 20(3): unrealised gains leave taxable income only where the realisation basis is elected.
+        res.add(TraceStep("Unrealised gains kept in taxable income (realisation basis not elected)", m(inp.unrealised_gains_capital), rule_id=r_std["rule_id"], kind="info"))
+        res.flag(Flag("realisation_basis_not_elected", "attention", "Unrealised gains are taxed: realisation basis not elected",
+                      f"Unrealised gains of AED {inp.unrealised_gains_capital:,.0f} stay in taxable income because the realisation basis has not been elected. "
+                      "The election is made in the first tax period and cannot normally be changed.",
+                      "Oblique can confirm whether an election was made and which assets and liabilities it covers."))
     if inp.other_adjustments:
         taxable += inp.other_adjustments
         res.add(TraceStep("Other adjustments", m(inp.other_adjustments)))
@@ -147,8 +157,12 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
     # ---- 3. Regime ------------------------------------------------------------------
     regime = "standard"
     tax = ZERO
+    # Ministerial Decision No. 73 of 2023, Article 3: the bar is on a Constituent Company of a Multinational Enterprises Group
+    # as defined in Cabinet Resolution No. 44 of 2020 (consolidated revenue of AED 3.15bn or more), not on every multinational group.
+    # Until the visitor confirms the group is below that figure, the relief is not applied.
+    mne_bars_sbr = inp.is_mne_constituent and inp.mne_group_revenue_at_least_aed_3_15bn != "no"
     sbr_eligible = (inp.revenue <= param(r_sbr, "revenue_threshold")
-                    and not (inp.is_free_zone_person and inp.elect_qfzp) and not inp.is_mne_constituent)
+                    and not (inp.is_free_zone_person and inp.elect_qfzp) and not mne_bars_sbr)
     period_ok = inp.period_end is None or r_sbr["effective_to"] is None or inp.period_end.isoformat() <= r_sbr["effective_to"]
 
     if inp.elect_small_business_relief and inp.prior_periods_within_threshold == "no":
@@ -177,8 +191,10 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
                 reason.append(f"revenue AED {inp.revenue:,.0f} exceeds AED 3,000,000")
             if inp.is_free_zone_person and inp.elect_qfzp:
                 reason.append("Qualifying Free Zone Persons cannot elect")
-            if inp.is_mne_constituent:
-                reason.append("MNE constituent entities cannot elect")
+            if mne_bars_sbr and inp.mne_group_revenue_at_least_aed_3_15bn == "yes":
+                reason.append("a constituent company of a multinational group with consolidated revenue of AED 3.15 billion or more cannot elect")
+            elif mne_bars_sbr:
+                reason.append("group revenue not confirmed: a constituent company of a multinational group with consolidated revenue of AED 3.15 billion or more cannot elect, so confirm the group is below that figure")
             if inp.prior_periods_within_threshold == "no":
                 reason.append("revenue exceeded AED 3,000,000 in a previous tax period, so the relief is lost permanently")
             if not period_ok:

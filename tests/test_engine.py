@@ -379,3 +379,76 @@ def test_uae_ct_small_business_relief_owner_cases():
     # A QFZP cannot elect, and is NOT sent back to the 0% / 9% bands
     q = sbr(is_free_zone_person=True, elect_qfzp=True, qualifying_income=0)
     assert q.outputs["regime"] == "qfzp" and q.outputs["corporate_tax_payable"] == 400_000 * 0.09
+
+
+# ---- Owner review, 9 December 2026: each rule read in the official text first ----
+def test_uae_ct_unrealised_gains_need_the_realisation_basis_election():
+    """Corporate Tax Law, Article 20(3): unrealised gains leave taxable income only where the realisation basis is elected."""
+    base = dict(accounting_profit=1_000_000, revenue=10_000_000, unrealised_gains_capital=200_000)
+    kept = uae_ct.calculate(uae_ct.UAECorporateTaxInput(**base))
+    # no election: taxable 1,000,000 ; (1,000,000 - 375,000) x 9% = 56,250
+    assert kept.outputs["taxable_income"] == 1_000_000.0 and kept.outputs["corporate_tax_payable"] == 56_250.0
+    assert any(f.code == "realisation_basis_not_elected" and "200,000" in f.detail for f in kept.flags)
+    elected = uae_ct.calculate(uae_ct.UAECorporateTaxInput(**base, elect_realisation_basis=True))
+    # election: taxable 800,000 ; (800,000 - 375,000) x 9% = 38,250
+    assert elected.outputs["taxable_income"] == 800_000.0 and elected.outputs["corporate_tax_payable"] == 38_250.0
+    assert not any(f.code == "realisation_basis_not_elected" for f in elected.flags)
+    # the election alone, with no gains entered, changes nothing
+    plain = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=1_000_000, revenue=10_000_000, elect_realisation_basis=True))
+    assert plain.outputs["corporate_tax_payable"] == 56_250.0
+
+
+def test_uae_ct_sbr_and_multinational_groups():
+    """Ministerial Decision No. 73 of 2023, Article 3: the bar is on a constituent company of a group with
+    consolidated revenue of AED 3.15 billion or more (Cabinet Resolution No. 44 of 2020), not on every group."""
+    sbr = lambda **k: uae_ct.calculate(uae_ct.UAECorporateTaxInput(
+        **{"accounting_profit": 400_000, "revenue": 2_400_000, "elect_small_business_relief": True, "prior_periods_within_threshold": "yes", **k}))
+    assert sbr().outputs["regime"] == "small_business_relief"
+    big = sbr(is_mne_constituent=True, mne_group_revenue_at_least_aed_3_15bn="yes")
+    assert big.outputs["regime"] == "standard" and big.outputs["corporate_tax_payable"] == (400_000 - 375_000) * 0.09
+    assert any(f.code == "sbr_not_available" and "AED 3.15 billion or more cannot elect" in f.detail for f in big.flags)
+    # not confirmed: the relief is held back, and the reason says what to confirm
+    unsure = sbr(is_mne_constituent=True)
+    assert unsure.outputs["regime"] == "standard"
+    assert any(f.code == "sbr_not_available" and "not confirmed" in f.detail for f in unsure.flags)
+    # a smaller group is not barred
+    small = sbr(is_mne_constituent=True, mne_group_revenue_at_least_aed_3_15bn="no")
+    assert small.outputs["regime"] == "small_business_relief" and small.outputs["corporate_tax_payable"] == 0.0
+
+
+def test_uae_ct_reviewer_rate_cases():
+    # Standard rates: (400,000 - 375,000) x 9% = 2,250
+    std = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=400_000, revenue=5_000_000))
+    assert std.outputs["regime"] == "standard" and std.outputs["corporate_tax_payable"] == 2_250.0
+    # QFZP with AED 100,000 of taxable profit that is not Qualifying Income (for example a domestic PE): 9% from the first dirham = 9,000
+    q = uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=100_000, revenue=5_000_000, is_free_zone_person=True, elect_qfzp=True, qualifying_income=0))
+    assert q.outputs["regime"] == "qfzp" and q.outputs["corporate_tax_payable"] == 9_000.0
+    # Status not given: never a QFZP result
+    assert uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=100_000, revenue=5_000_000)).outputs["regime"] == "standard"
+    # Free Zone Person that does not meet the QFZP conditions: ordinary bands
+    assert uae_ct.calculate(uae_ct.UAECorporateTaxInput(accounting_profit=100_000, revenue=5_000_000, is_free_zone_person=True)).outputs["corporate_tax_payable"] == 0.0
+
+
+def test_uae_ct_form_layout_and_labels():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    html = TestClient(app).get("/uae/corporate-tax").text
+    form = html[html.index('<form class="panel" id="f"'):html.index("</form>")]
+    pos = lambda s: form.index(s)
+    # status section first, and inside it the multinational group question first
+    assert pos('id="free-zone"') < pos("Core figures (AED)") < pos("Reconciling items")
+    assert pos('name="is_mne_constituent"') < pos('name="is_free_zone_person"') < pos('name="elect_qfzp"') < pos('name="elect_small_business_relief"')
+    # the realisation basis election sits just above the reconciling items
+    assert pos('name="period_end"') < pos('name="elect_realisation_basis"') < pos("Reconciling items")
+    for old in ("Tax-EBITDA", "Unrealised capital gains", "Mainland services", "Free Zone trader"):
+        assert old not in form, old
+    for new in (">EBITDA <", ">Unrealised gains <", ">Mainland entity<", ">Free Zone entity<"):
+        assert new in form, new
+    # every money input in the reconciling section carries an information hint
+    for name in ("non_deductible_expenses", "entertainment_expenses", "exempt_income", "unrealised_gains_capital", "other_adjustments"):
+        field = form[form.rindex('<div class="field">', 0, pos(f'name="{name}"')):pos(f'name="{name}"')]
+        assert 'class="hint info"' in field and 'data-tip="' in field, name
+    # the Arabic page has no untranslated new label
+    ar = TestClient(app).get("/ar/uae/corporate-tax").text
+    for en in ("Mainland entity", "Free Zone entity", "Unrealised gains", "Realisation basis elected"):
+        assert en not in ar[ar.index('<form class="panel" id="f"'):ar.index("</form>")], en
