@@ -13,6 +13,7 @@ Privacy and security posture (ported from the V4 review):
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 
 from fastapi import Response, FastAPI, Request
@@ -25,7 +26,7 @@ from fastapi.templating import Jinja2Templates
 from app import __version__
 from app.api.routes import router as api_router
 from app import fx as fx_feed
-from app import i18n, journeys, services
+from app import events, i18n, journeys, services
 from app.engine import diagnostic, gcc_compare, ksa_wht, personal_tax
 from app.engine.core import load_rules
 
@@ -97,7 +98,14 @@ async def safety(request: Request, call_next):
         origin = request.headers.get("origin")
         if origin and origin.rstrip("/") != str(request.base_url).rstrip("/"):
             return JSONResponse({"detail": "Cross-origin requests are disabled."}, status_code=403)
+    path = request.scope["path"]          # read before the language middleware strips /ar
     response = await call_next(request)
+    # AI agents do not run the page script, so they are counted here: the agent's public name and the page, nothing else.
+    if request.method == "GET" and response.status_code == 200 and not path.startswith(("/static/", "/api/")):
+        agent = events.ai_agent(request.headers.get("user-agent", ""))
+        row = events.record_agent_fetch(agent, path) if agent else None
+        if row:
+            threading.Thread(target=events.store, args=(row,), daemon=True).start()
     response.headers.update({
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
@@ -155,6 +163,10 @@ MODULES = [
 ]
 
 
+# Calculator pages that carry WebApplication and breadcrumb data for search engines and AI agents (base.html).
+TOOL_PATHS = {"/uae/corporate-tax", "/vat", "/ksa/zakat-income-tax", "/ksa/withholding-tax", "/gcc/compare", "/diagnose"}
+
+
 def ctx(request: Request, **kw) -> dict:
     lang = getattr(request.state, "lang", "en")
     path = request.scope["path"]
@@ -167,7 +179,8 @@ def ctx(request: Request, **kw) -> dict:
     return {"request": request, "site": SITE, "modules": MODULES, "lang": lang, "dir": i18n.LANGS[lang]["dir"],
             "L": "/ar" if lang == "ar" else "", "t": (lambda s: i18n.t(s, lang)),
             "has_ar": path in i18n.AR_PATHS, "alt_url": (page_path if lang == "ar" else "/ar" + ("" if path == "/" else page_path)),
-            "i18n_json": i18n.client_catalog(lang), "ar_paths": sorted(i18n.AR_PATHS), "canonical": canonical, "origin": origin, **kw}
+            "i18n_json": i18n.client_catalog(lang), "ar_paths": sorted(i18n.AR_PATHS), "canonical": canonical, "origin": origin,
+            "tool_page": path in TOOL_PATHS or path.startswith("/personal-tax/"), **kw}
 
 
 def page(request: Request, name: str, status_code: int = 200, **kw):

@@ -103,6 +103,21 @@ alter view public.events_daily set (security_invoker = on);
 ```
 
    No variable is needed beyond `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`. Optional: set `STATS_TOKEN` to a long random string and open `/api/v1/stats?token=<it>` for counts since the last deploy.
+
+   **How visible are we to AI assistants?** Two numbers answer this, both in the same table.
+   Pages requested by AI programs (crawlers such as GPTBot, and fetchers acting for one person such as ChatGPT-User):
+
+   ```sql
+   select day, source as agent, page, n from public.events_daily where name = 'agent_fetch' order by day desc, n desc;
+   ```
+
+   People who arrived from an AI assistant (ChatGPT, Perplexity, Copilot, Gemini, Claude and others):
+
+   ```sql
+   select day, source as assistant, page, n from public.events_daily where name = 'page_view' and source like 'ai-%' order by day desc, n desc;
+   ```
+
+   The same two counts since the last deploy are under `"ai"` at `/api/v1/stats?token=<it>`. Expect zero agent requests for most pages until `SITE_INDEXABLE=true`, because `robots.txt` asks crawlers to stay away until then.
 6. Supabase → Table editor → leads: you now have a working lead list with `status`, `owner`, `notes` columns to run follow-up from. Add team members as project viewers.
 
 Later, if you want a CRM: keep Supabase as the record and add `HUBSPOT_PORTAL_ID` + `HUBSPOT_FORM_GUID`, or a Zapier/Make `LEAD_WEBHOOK_URL`. Every configured destination receives every enquiry.

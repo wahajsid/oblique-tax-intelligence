@@ -145,3 +145,56 @@ def test_whatsapp_reviewer_proof_and_presets_render():
     zk = c.get("/ksa/zakat-income-tax").text
     assert zk.index('name="net_fixed_assets"') < zk.index('details class="refine"') < zk.index('name="saudi_gcc_ownership_pct"')
     assert "we count page views" in c.get("/privacy").text
+
+
+def test_ai_agents_and_ai_referred_visits_are_counted_by_name_only(monkeypatch):
+    from app import events
+    events.reset()
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.setenv("STATS_TOKEN", "s3cret")
+    c = TestClient(app)
+    gpt = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"
+    assert events.ai_agent(gpt) == "ChatGPT-User"
+    assert events.ai_agent("Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)") == "PerplexityBot"
+    assert events.ai_agent("Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)") == "ClaudeBot"
+    assert events.ai_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15") == ""
+    assert events.ai_agent("") == ""
+    assert c.get("/uae/corporate-tax", headers={"User-Agent": gpt}).status_code == 200
+    assert c.get("/ar/uae/corporate-tax", headers={"User-Agent": gpt}).status_code == 200
+    c.get("/static/js/calc.js", headers={"User-Agent": gpt})          # files and the API are not counted as pages
+    c.get("/no-such-page", headers={"User-Agent": gpt})               # nor are pages that do not exist
+    c.get("/vat")                                                     # an ordinary browser is not an agent
+    row = events.record_agent_fetch("GPTBot", "/ar/vat?x=1")
+    assert set(row) == {"at", "name", "path", "calculator", "source", "lang", "detail"}       # the same seven fields, nothing else
+    assert (row["name"], row["path"], row["source"], row["lang"]) == ("agent_fetch", "/ar/vat", "GPTBot", "ar")
+    # A person who arrives from an AI assistant: the page script sends the assistant's name as the source.
+    assert c.post("/api/v1/event", json={"name": "page_view", "path": "/vat", "source": "ai-perplexity"}).status_code == 202
+    assert c.post("/api/v1/event", json={"name": "page_view", "path": "/vat", "source": "chatgpt.com"}).status_code == 202
+    assert c.post("/api/v1/event", json={"name": "page_view", "path": "/vat", "source": "newsletter"}).status_code == 202
+    ai = c.get("/api/v1/stats?token=s3cret").json()["ai"]
+    assert ai["pages_fetched_by_agent"] == {"ChatGPT-User": 2, "GPTBot": 1}
+    assert ai["visits_from_assistant"] == {"ChatGPT": 1, "Perplexity": 1}
+    js = open("app/static/js/calc.js", encoding="utf-8").read()
+    assert "window.aiSource" in js and "['perplexity.ai', 'ai-perplexity']" in js
+    for needle in ("ai-chatgpt", "ai-perplexity", "ai-copilot", "ai-gemini", "ai-claude", "ai-meta", "ai-grok", "ai-deepseek", "ai-mistral", "ai-you", "ai-phind"):
+        assert needle in js and needle in events.AI_SOURCES, needle     # the script and the server agree on every name
+
+
+def test_calculator_pages_describe_themselves_to_search_engines_and_agents():
+    import json as _j, re as _r
+    c = TestClient(app)
+    for path, name in (("/uae/corporate-tax", "UAE Corporate Tax Calculator 2026"), ("/vat", "UAE VAT Calculator"), ("/vat?j=SA", "KSA VAT Calculator"),
+                       ("/ksa/zakat-income-tax", "KSA Zakat & Income Tax Calculator"), ("/ksa/withholding-tax", "KSA Withholding Tax Calculator"),
+                       ("/gcc/compare", None), ("/diagnose", None), ("/personal-tax/gb", None), ("/ar/uae/corporate-tax", None)):
+        blocks = _r.findall(r'<script type="application/ld\+json">(.*?)</script>', c.get(path).text, _r.S)
+        assert len(blocks) == 1, path
+        graph = _j.loads(blocks[0])["@graph"]
+        tool, crumbs = graph
+        assert tool["@type"] == "WebApplication" and tool["isAccessibleForFree"] is True and tool["url"].endswith(path), path
+        assert tool["description"] and tool["provider"]["name"] == "Oblique Consult"
+        if name:
+            assert tool["name"] == name                                  # plain text, not HTML-escaped
+        assert crumbs["@type"] == "BreadcrumbList" and [i["position"] for i in crumbs["itemListElement"]] == [1, 2]
+        assert crumbs["itemListElement"][1]["item"] == tool["url"]
+    assert "application/ld+json" not in c.get("/privacy").text
+

@@ -202,6 +202,16 @@ window.track = function (name, extra, leaving) {
 
 /* ---- Remember where the visitor came from (utm_source), for enquiry attribution only ---- */
 (function () { try { const u = new URLSearchParams(location.search).get('utm_source'); if (u) sessionStorage.setItem('utm_source', u.slice(0, 80)); } catch (e) {} })();
+/* A visitor sent by an AI assistant whose link carries no utm_source: keep the assistant's name only, never the address they came from. */
+window.aiSource = function (referrer) {
+  let h = ''; try { h = new URL(referrer).hostname.toLowerCase(); } catch (e) { return ''; }
+  const map = [['chatgpt.com', 'ai-chatgpt'], ['chat.openai.com', 'ai-chatgpt'], ['perplexity.ai', 'ai-perplexity'], ['copilot.microsoft.com', 'ai-copilot'],
+    ['gemini.google.com', 'ai-gemini'], ['claude.ai', 'ai-claude'], ['meta.ai', 'ai-meta'], ['grok.com', 'ai-grok'], ['chat.deepseek.com', 'ai-deepseek'],
+    ['chat.mistral.ai', 'ai-mistral'], ['you.com', 'ai-you'], ['phind.com', 'ai-phind']];
+  const hit = map.find(([d]) => h === d || h.endsWith('.' + d));
+  return hit ? hit[1] : '';
+};
+(function () { try { if (!sessionStorage.getItem('utm_source')) { const a = window.aiSource(document.referrer); if (a) sessionStorage.setItem('utm_source', a); } } catch (e) {} })();
 
 /* ---- Working paper (PDF) + consent-led enquiry ------------------------------ */
 (function () {

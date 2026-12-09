@@ -65,6 +65,8 @@
 "test_event_counter_records_no_identifier",
 "test_event_counter_writes_to_supabase",
 "test_whatsapp_reviewer_proof_and_presets_render",
+"test_ai_agents_and_ai_referred_visits_are_counted_by_name_only",
+"test_calculator_pages_describe_themselves_to_search_engines_and_agents",
 "test_pdf_renders_for_every_calculator",
 "test_pdf_recomputes_and_ignores_client_figures",
 "test_pdf_endpoint_free_when_no_sink",

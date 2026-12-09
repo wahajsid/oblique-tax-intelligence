@@ -19,7 +19,14 @@
 <link rel="stylesheet" href="/static/css/fonts.css?v={{ site.asset_v }}">
 <link rel="stylesheet" href="/static/css/site.css?v={{ site.asset_v }}">
 <link rel="icon" href="/static/img/favicon.png" type="image/png">
-{% block head %}{% endblock %}
+{% block head %}{% if tool_page %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
+  {"@type": "WebApplication", "name": page_title.unescape()|trim, "description": page_desc.unescape()|trim, "url": canonical, "inLanguage": lang,
+   "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "isAccessibleForFree": true,
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+   "provider": {"@type": "Organization", "name": site.company, "url": site.company_url}},
+  {"@type": "BreadcrumbList", "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": site.name, "item": origin + L + "/"},
+    {"@type": "ListItem", "position": 2, "name": page_title.unescape()|trim, "item": canonical}]}]}|tojson }}</script>{% endif %}{% endblock %}
 </head>
 <body data-contact="{{ site.contact_url }}" data-booking="{{ site.booking_url }}"{% if site.whatsapp %} data-whatsapp="{{ site.whatsapp }}"{% endif %}{% if site.turnstile_site_key %} data-turnstile="{{ site.turnstile_site_key }}"{% endif %}>
 <a class="skip" href="#main">{{ t("Skip to content") }}</a>
