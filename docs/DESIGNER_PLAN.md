@@ -192,6 +192,25 @@ Separate from the two new products. A review on 7 December 2026 found wording an
 
 The exact text, the three calculator changes and the tests are in `docs/WEBSITE_CORRECTIONS.md`. This is an exception to rule 3 above: the quick calculators stay, but three of them need these fixes. Please do the English text first. It is wrong on the live site today.
 
+## 9. Make the site easy for AI assistants to read
+
+People now ask ChatGPT, Perplexity, Copilot and Gemini their tax questions, and those assistants quote websites. On
+9 December four test searches on questions that do not name the firm did not show Oblique Consult once. Six steps fix
+the parts that sit on the website:
+
+1. Publish the tax corrections (section 8) first. Assistants repeat what a page says.
+2. Replace `llms.txt` with the version in `docs/WEBSITE_LLMS.md`. It adds 27 pages, including the 11 free tools.
+3. Add structured data: founder and subjects on the home page, one WebApplication block on each of the 11 tool pages,
+   FAQ data on guides that contain questions, and breadcrumbs.
+4. Lay out each guide so the answer comes first: a short answer, headings written as questions, a "Last reviewed"
+   date, a named author and a small table of figures.
+5. Add a short fixed paragraph under each tool: the rule, the figures and one worked example. The tools show nothing
+   without JavaScript.
+6. Remove `/404` from both sitemaps and show last-changed dates if Framer allows it.
+
+The code to paste and the full replacement text are in the shared designer document, tab "AI readiness". Who does
+what across the whole team is in `docs/AI_VISIBILITY_WHO_DOES_WHAT.pdf`.
+
 ## Where the detail lives
 
 | Topic | File |
@@ -199,5 +218,6 @@ The exact text, the three calculator changes and the tests are in `docs/WEBSITE_
 | Every tax tool row, line and link | `docs/DESIGNER_NOTES.md` in the tax tools repository |
 | Tax accuracy corrections to existing pages and quick calculators | `docs/WEBSITE_CORRECTIONS.md` in the tax tools repository |
 | Updated `llms.txt` for the main site, the page list that AI assistants read | `docs/WEBSITE_LLMS.md` in the tax tools repository |
+| AI visibility: who does what, for the owner, marketing, the designer and reviewers | `docs/AI_VISIBILITY_WHO_DOES_WHAT.pdf` in the tax tools repository |
 | Game boxes, sizes and troubleshooting | `docs/FRAMER.md` in the game repository |
 | Design direction for the tax tools | `docs/DESIGN_DIRECTION.md` in the tax tools repository |
