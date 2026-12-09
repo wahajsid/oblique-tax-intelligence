@@ -336,6 +336,62 @@ def robots():
     return "User-agent: *\nDisallow: /\n"
 
 
+@app.get("/llms.txt", response_class=PlainTextResponse, include_in_schema=False)
+def llms_txt(request: Request):
+    """A plain page list for AI assistants (llmstxt.org). Opens with search engines: only when SITE_INDEXABLE is true."""
+    if not INDEXABLE:
+        return PlainTextResponse("Not Found\n", status_code=404)
+    b = SITE_URL or str(request.base_url).rstrip("/")
+    return f"""# Oblique Tax Intelligence
+
+> Free UAE and Saudi tax calculators from Oblique Consult, a tax and accounting advisory firm in Dubai. Every result shows its working step by step, the rule and official source behind each step, and the questions still open. Results are desktop estimates from the figures entered. They are not tax advice.
+
+Key facts:
+
+- Publisher: Oblique Consult, {SITE["company_url"]}
+- Languages: English, and Arabic under /ar/ for the main calculators
+- Cost: free, no sign-up, inputs are not stored
+- Rules: each rule carries a source, an effective date and a review status. See Methodology and What changed
+- For software agents: the same engine is a JSON API. Start from the API description below. Do not work a result out from the page text
+
+## Calculators
+
+- [UAE Corporate Tax]({b}/uae/corporate-tax): From accounting profit to tax due: 0% and 9% bands, Small Business Relief, the Qualifying Free Zone Person test with the de minimis limit, losses, the interest cap and the filing deadline
+- [UAE VAT]({b}/vat): Add or extract 5% VAT, prepare a period return with reverse charge and partial exemption, and check registration thresholds
+- [Saudi zakat and income tax]({b}/ksa/zakat-income-tax): The zakat base under the 2024 Executive Regulations, with the mixed-ownership split between 2.5% zakat and 20% corporate income tax
+- [Saudi withholding tax]({b}/ksa/withholding-tax): Withholding by payment category (5% to 20%), treaty rates and contractual gross-up
+- [GCC comparison]({b}/gcc/compare): Corporate tax, zakat, withholding tax, VAT and minimum top-up tax across the six GCC states for the same operation
+- [Move to the UAE]({b}/move): Home-country income tax and contributions against the UAE's 0% personal income tax
+- [Personal income tax by country]({b}/personal-tax): Tax and contributions on a salary in the UK, US, India, Singapore, Hong Kong, Australia, Germany and South Africa
+- [Tax exposure diagnostic]({b}/diagnose): Ten yes or no questions become an ordered action list for UAE and Saudi tax
+
+## Guides
+
+- [GCC tax guides]({b}/guides): One page per Gulf state: corporate tax, VAT, zakat, withholding and minimum top-up tax
+- [Cross-border journeys]({b}/journeys): Three cross-border decisions worked through with live numbers
+- [Services]({b}/services): What each Oblique Consult review includes and what it leaves out
+
+## Method and trust
+
+- [Methodology]({b}/methodology): Every rule behind the calculators with its source, effective date and review status, and what each calculator leaves out
+- [What changed]({b}/changes): Every change to the rules, dated and sourced
+- [Disclaimer]({b}/disclaimer): Estimates only, not tax advice
+- [Privacy]({b}/privacy): No cookies, no tracking of people, inputs not stored
+
+## API
+
+- [API description (OpenAPI, JSON)]({b}/openapi.json): Every endpoint, input field and default
+- [API guide]({b}/api): How to call the engine, with examples
+- [Rules as data]({b}/api/v1/rules): The rule sets behind the calculators, with versions
+
+## Optional
+
+- [Site map]({b}/sitemap.xml)
+- [Oblique Consult]({SITE["company_url"]}): The firm's main website, services and contact details
+- [Book a call]({SITE["contact_url"]}): Speak to the tax team about your own numbers
+"""
+
+
 def _changes() -> list[dict]:
     out = []
     for key, label, data in [("AE", "UAE", load_rules("ae")), ("SA", "Saudi Arabia", load_rules("sa")),

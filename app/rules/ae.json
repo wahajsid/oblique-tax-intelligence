@@ -2,7 +2,7 @@
   "jurisdiction": "AE",
   "name": "United Arab Emirates",
   "currency": "AED",
-  "ruleset_version": "2026.3",
+  "ruleset_version": "2026.4",
   "last_reviewed": "2026-12-06",
   "rules": {
     "corporate_tax": {
@@ -161,6 +161,12 @@
   },
   "reviewed_by": "Oblique Consult tax team",
   "changelog": [
+    {
+      "date": "2026-12-09",
+      "version": "2026.4",
+      "summary": "Corporate Tax calculator: unrealised gains are deducted only where the realisation basis has been elected, and otherwise stay in taxable income. Small Business Relief is barred only for a constituent company of a multinational group with consolidated revenue of AED 3.15 billion or more, and is held until the group's revenue is confirmed. The Free Zone rule now cites Ministerial Decision No. 229 of 2025, which replaced Ministerial Decision No. 265 of 2023.",
+      "source": "Federal Decree-Law No. 47 of 2022, Art. 20(3); Ministerial Decision No. 73 of 2023, Art. 3; Cabinet Resolution No. 44 of 2020; Ministerial Decision No. 229 of 2025"
+    },
     {
       "date": "2026-12-06",
       "version": "2026.3",

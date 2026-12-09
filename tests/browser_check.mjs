@@ -70,6 +70,23 @@ try {
   check('hover on the i beside Entertainment costs shows the explanation', tip.includes('Article 32'), tip.slice(0, 90) + '...');
   if (process.argv[3]) await page.screenshot({ path: process.argv[3], fullPage: true });
 
+  // a click or tap on an "i" must show the explanation, not tick the box or move the cursor
+  const fzBefore = await box('is_free_zone_person').isChecked();
+  const fzHint = page.locator('label.check:has(input[name="is_free_zone_person"]) .hint.info');
+  await fzHint.click();
+  check('click on the i beside Free Zone Person leaves the box alone', (await box('is_free_zone_person').isChecked()) === fzBefore);
+  check('and the hint itself takes focus, so the explanation shows', await fzHint.evaluate(e => document.activeElement === e && getComputedStyle(e, '::after').content.includes('Free Zone')));
+  await page.locator('#f .field:has(input[name="revenue"]) .hint.info').click();
+  check('click on the i beside Revenue does not move the cursor into the input', await page.evaluate(() => document.activeElement.name !== 'revenue'));
+  await page.keyboard.press('Escape');
+  check('Escape closes the hint', await page.evaluate(() => !document.activeElement.matches('.hint.info')));
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await phone.goto(BASE + '/uae/corporate-tax');
+  await phone.locator('label.check:has(input[name="is_mne_constituent"]) .hint.info').tap();
+  check('phone: tap on the i beside Part of a multinational group leaves the box alone', !(await phone.locator('input[name="is_mne_constituent"]').isChecked()));
+  check('phone: the explanation shows after the tap', await phone.evaluate(() => { const a = document.activeElement; return a.matches('.hint.info') && getComputedStyle(a, '::after').content.includes('group'); }));
+  await phone.close();
+
   // examples still work
   await page.locator('button[data-preset="freezone"]').click();
   check('Free Zone entity example ticks both boxes and returns the QFZP regime', await box('elect_qfzp').isChecked() && (await tile('Regime')).includes('Qualifying Free Zone Person'), await tile('Regime'));

@@ -452,3 +452,51 @@ def test_uae_ct_form_layout_and_labels():
     ar = TestClient(app).get("/ar/uae/corporate-tax").text
     for en in ("Mainland entity", "Free Zone entity", "Unrealised gains", "Realisation basis elected"):
         assert en not in ar[ar.index('<form class="panel" id="f"'):ar.index("</form>")], en
+
+
+def test_uae_ct_sbr_flags_group_answers_that_may_not_agree():
+    """'Below AED 3.15 billion' with EUR 750 million or more entered: the legal test is in AED, so the answer stands,
+    but the result is flagged and sent for review."""
+    sbr = lambda **k: uae_ct.calculate(uae_ct.UAECorporateTaxInput(
+        **{"accounting_profit": 400_000, "revenue": 2_400_000, "elect_small_business_relief": True, "prior_periods_within_threshold": "yes",
+           "period_end": "2026-12-31", "is_mne_constituent": True, "mne_group_revenue_at_least_aed_3_15bn": "no", **k}))
+    clash = sbr(mne_group_revenue_eur=900_000_000)
+    assert clash.outputs["regime"] == "small_business_relief"
+    assert any(f.code == "sbr_group_revenue_check" and f.severity == "high" and "EUR 900,000,000" in f.detail for f in clash.flags)
+    assert any("EUR 750 million" in r for r in clash.review_reasons)
+    # exactly at EUR 750 million is flagged; one euro below is not
+    assert any(f.code == "sbr_group_revenue_check" for f in sbr(mne_group_revenue_eur=750_000_000).flags)
+    calm = sbr(mne_group_revenue_eur=749_999_999)
+    assert not any(f.code == "sbr_group_revenue_check" for f in calm.flags) and not any("EUR 750 million" in r for r in calm.review_reasons)
+    # a group confirmed at AED 3.15 billion or more never reaches the flag: the relief is refused
+    big = sbr(mne_group_revenue_at_least_aed_3_15bn="yes", mne_group_revenue_eur=900_000_000)
+    assert big.outputs["regime"] == "standard" and not any(f.code == "sbr_group_revenue_check" for f in big.flags)
+
+
+def test_hint_taps_do_not_tick_the_box_beside_them():
+    """The "i" hints sit inside labels. The page script must cancel the label's own action on a tap."""
+    import pathlib
+    js = pathlib.Path(__file__).resolve().parents[1].joinpath("app/static/js/calc.js").read_text(encoding="utf-8")
+    block = js[js.index("/* ---- Information hints"):js.index("/* ---- Mobile menu")]
+    assert "closest('.hint.info')" in block and "e.preventDefault()" in block and "h.focus()" in block
+
+
+def test_llms_txt_opens_with_search_engines(monkeypatch):
+    from fastapi.testclient import TestClient
+    import app.main as main
+    c = TestClient(main.app)
+    monkeypatch.setattr(main, "INDEXABLE", False)
+    assert c.get("/llms.txt").status_code == 404 and "Disallow: /" in c.get("/robots.txt").text
+    monkeypatch.setattr(main, "INDEXABLE", True)
+    monkeypatch.setattr(main, "SITE_URL", "https://tax.obliqueconsult.com")
+    r = c.get("/llms.txt")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
+    body = r.text
+    assert body.startswith("# Oblique Tax Intelligence\n\n> ") and "not tax advice" in body
+    assert "https://tax.obliqueconsult.com/openapi.json" in body
+    # every link in the file answers
+    import re
+    for url in re.findall(r"\]\((https://tax\.obliqueconsult\.com[^)]*)\)", body):
+        path = url.replace("https://tax.obliqueconsult.com", "") or "/"
+        assert c.get(path).status_code == 200, path
+

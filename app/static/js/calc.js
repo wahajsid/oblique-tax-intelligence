@@ -398,6 +398,15 @@ document.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
 })();
 
+/* ---- Information hints ----
+   The "i" sits inside a <label>, so a tap would otherwise tick the checkbox or put the cursor in the input.
+   Stop that, and focus the hint itself so its explanation shows. Tap anywhere else, or press Escape, to close it. */
+document.addEventListener('click', (e) => {
+  const h = e.target.closest && e.target.closest('.hint.info'); if (!h) return;
+  e.preventDefault(); h.focus();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.activeElement && document.activeElement.matches('.hint.info')) document.activeElement.blur(); });
+
 /* ---- Mobile menu ---- */
 (function () {
   document.addEventListener('DOMContentLoaded', () => {

@@ -175,6 +175,16 @@ def calculate(inp: UAECorporateTaxInput) -> CalculationResult:
                               "The relief only covers tax periods ending on or before {}. Enter the tax period end date to confirm that it applies to this period.".format(r_sbr["effective_to"]),
                               "Oblique confirms the cut-off against your period end."))
                 res.review_reasons.append("Small Business Relief was applied without a tax period end date.")
+            if inp.is_mne_constituent and inp.mne_group_revenue_eur >= param(r_dmtt, "revenue_threshold_eur"):
+                # The legal test is AED 3.15bn (Cabinet Resolution No. 44 of 2020), so the visitor's own "below AED 3.15 billion"
+                # answer stands. But EUR 750m is close to that figure, so the two answers may not agree: say so and ask for review.
+                res.flag(Flag("sbr_group_revenue_check", "high", "Small Business Relief: group revenue answers may not agree",
+                              "You answered that the group's consolidated revenue was below AED 3.15 billion, but entered group revenue of EUR {}. "
+                              "EUR 750 million is close to AED 3.15 billion, so the two answers may not agree. "
+                              "A constituent company of a group at or above AED 3.15 billion cannot elect the relief. "
+                              "Confirm the group's revenue in AED before relying on it.".format(f"{inp.mne_group_revenue_eur:,.0f}"),
+                              "Oblique confirms the group's revenue against both thresholds."))
+                res.review_reasons.append("Small Business Relief was applied although the group revenue entered in EUR is at or above EUR 750 million.")
             if inp.prior_periods_within_threshold == "unknown":
                 res.flag(Flag("sbr_prior_periods_unconfirmed", "high", "Small Business Relief: prior-period revenue not confirmed",
                               "The relief requires revenue of AED 3,000,000 or less in the current AND every previous tax period. Confirm no earlier period exceeded the threshold; if one did, the relief is not available for this or any later period.",
