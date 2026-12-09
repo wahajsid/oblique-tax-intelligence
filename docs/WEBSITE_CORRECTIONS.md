@@ -25,7 +25,7 @@ The designer's copy is the "Website corrections" tab of the shared designer docu
 | E-invoicing dates | Ministerial Decision No. 244 of 2025, as amended by No. 66 of 2026 | Revenue of AED 50 million or more: provider by 30 October 2026, go-live by 1 January 2027. |
 | Transfer pricing files | Ministry of Finance announcement of Ministerial Decision No. 97 of 2023 | Revenue of "at least" AED 200 million, or a group with "at least" AED 3.15 billion. |
 
-Not re-read today: Cabinet Resolution No. 44 of 2020 on country-by-country reporting. The Ministry's page did not load as text. The wording in section 5 follows the resolution as understood and should be confirmed by a tax reviewer.
+Cabinet Resolution No. 44 of 2020 on country-by-country reporting was read on 9 December 2026. Its definition of a Multinational Enterprises Group uses consolidated revenue "equal to or more than AED 3,150,000,000" in the fiscal year immediately before the reporting year, which matches section 5. The live site was tested again the same day: nothing in this file has been published yet, and every result in the table below is unchanged.
 
 ## Live test results before any change
 

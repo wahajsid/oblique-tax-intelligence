@@ -527,3 +527,13 @@ details.refine[open]>summary{margin:0 -16px 6px;border-bottom:1px solid var(--li
 .deadline p{margin:4px 0 0;font-size:.86rem;color:var(--ink-2)}
 .deadline .dl-actions{display:flex;gap:8px;flex-wrap:wrap}
 .results.review-required .deadlines,.results.stale .deadlines{opacity:1;filter:none}
+
+/* ---- Information hints: a small "i" beside a label; the explanation shows on hover, focus or tap ---- */
+.field label,.check{position:relative}
+.hint.info{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--muted);border-bottom:1px solid var(--muted);color:var(--muted);font-size:.68rem;font-weight:600;font-style:normal;line-height:1;cursor:help;text-transform:none}
+.hint.info:hover,.hint.info:focus{border-color:var(--accent);color:var(--accent);outline:none}
+.hint.info:hover::after,.hint.info:focus::after{content:attr(data-tip);position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:20;width:min(340px,100%);padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--field-bg);color:var(--ink);font-size:.8rem;font-weight:400;line-height:1.45;text-align:start;white-space:normal;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+fieldset.status .sub{margin:2px 0 10px;padding-inline-start:24px}
+.check.is-off{color:var(--muted)}
+.check.is-off input{cursor:not-allowed}
+.status-note{margin:2px 0 8px}

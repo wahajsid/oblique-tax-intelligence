@@ -180,6 +180,7 @@ window.track = function (name, extra, leaving) {
     const form = document.getElementById(cfg.form);
     associateLabels(form);
     prefillFromURL(form, cfg);
+    if (cfg.sync) cfg.sync(form);
     if (window.openChangedSections) window.openChangedSections(form);
     form.addEventListener('submit', (e) => { e.preventDefault(); cfg._explicit = true; cfg._user = true; run(cfg); });
     let t; form.addEventListener('input', (e) => { if (e.isTrusted || e.detail === 'preset') cfg._user = true; clearTimeout(t); t = setTimeout(() => run(cfg), 350); });

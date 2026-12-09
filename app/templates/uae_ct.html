@@ -2,6 +2,7 @@
 {% block title %}{{ t("UAE Corporate Tax Calculator 2026") }}{% endblock %}
 {% block description %}{{ t("UAE Corporate Tax from accounting profit to tax due: 0% and 9% bands, Small Business Relief, Free Zone test, losses and interest cap. Free, working shown.") }}{% endblock %}
 {% block content %}
+{% macro i(text) %}<span class="hint info" tabindex="0" role="note" data-tip="{{ t(text) }}" aria-label="{{ t(text) }}">i</span>{% endmacro %}
 <div class="wrap page-head">
   <span class="eyebrow">{{ t("United Arab Emirates") }} · {{ t("Corporate Tax") }} · {{ t("Tax rules") }} {{ rules.ruleset_version }} · {{ t("Reviewed") }} {{ rules.last_reviewed }} · {{ t("Oblique Consult tax team") }}</span>
   <h1>{{ t("UAE Corporate Tax calculator") }}</h1>
@@ -11,49 +12,60 @@
 <div class="wrap calc">
   <form class="panel" id="f" autocomplete="off">
     <div class="presets" role="group" aria-label="Examples"><span class="presets-label">{{ t("Try an example") }}</span>
-      <button type="button" class="chip" data-preset="mainland" data-values='{"accounting_profit": 1500000, "revenue": 12000000}'>{{ t("Mainland services") }}</button>
+      <button type="button" class="chip" data-preset="mainland" data-values='{"accounting_profit": 1500000, "revenue": 12000000}'>{{ t("Mainland entity") }}</button>
       <button type="button" class="chip" data-preset="small" data-values='{"accounting_profit": 400000, "revenue": 2400000, "elect_small_business_relief": true, "prior_periods_within_threshold": "yes"}'>{{ t("Small business") }}</button>
-      <button type="button" class="chip" data-preset="freezone" data-values='{"accounting_profit": 2000000, "revenue": 20000000, "is_free_zone_person": true, "elect_qfzp": true, "qualifying_income": 1800000, "non_qualifying_revenue": 600000}'>{{ t("Free Zone trader") }}</button>
+      <button type="button" class="chip" data-preset="freezone" data-values='{"accounting_profit": 2000000, "revenue": 20000000, "is_free_zone_person": true, "elect_qfzp": true, "qualifying_income": 1800000, "non_qualifying_revenue": 600000}'>{{ t("Free Zone entity") }}</button>
       <button type="button" class="chip" data-preset="losses" data-values='{"accounting_profit": 5000000, "revenue": 60000000, "brought_forward_losses": 6000000}'>{{ t("Losses brought forward") }}</button>
     </div>
+    <fieldset id="free-zone" class="status">
+      <legend>{{ t("Free Zone, Small Business Relief and group status") }}</legend>
+      <label class="check"><input type="checkbox" name="is_mne_constituent"> {{ t("Part of a multinational group") }} {{ i("Tick if the business belongs to a group that operates in more than one country. Small Business Relief is then held until you confirm the group's revenue below.") }}</label>
+      <div class="sub" data-show-if="is_mne_constituent" hidden>
+        <div class="field"><label>{{ t("Was the group's consolidated revenue AED 3.15 billion or more in the previous financial year?") }} {{ i("A constituent company of a group at or above AED 3.15 billion cannot elect Small Business Relief (Ministerial Decision No. 73 of 2023, Article 3; Cabinet Resolution No. 44 of 2020). Below that figure the relief stays open.") }}</label>
+          <select name="mne_group_revenue_at_least_aed_3_15bn"><option value="unknown">{{ t("Not sure") }}</option><option value="yes">{{ t("Yes, AED 3.15 billion or more") }}</option><option value="no">{{ t("No, below AED 3.15 billion") }}</option></select></div>
+        <div class="field"><label>{{ t("Group consolidated revenue (EUR)") }} {{ i("Used for the 15% Domestic Minimum Top-up Tax screen, which applies from EUR 750 million. Leave at 0 if the group is smaller.") }}</label><input type="number" name="mne_group_revenue_eur" value="0" min="0" step="any"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="is_free_zone_person"> {{ t("Free Zone Person") }} {{ i("A business registered in a UAE Free Zone. On its own this does not give the 0% rate: that needs Qualifying Free Zone Person status.") }}</label>
+      <label class="check"><input type="checkbox" name="elect_qfzp"> {{ t("Meets Qualifying Free Zone Person conditions") }} {{ i("Only a Free Zone Person can be one. It must meet every condition in Article 18: adequate substance, Qualifying Income, no election for the standard rates, transfer pricing compliance, audited accounts and the de minimis limit. It cannot elect Small Business Relief.") }}</label>
+      <div class="sub" data-show-if="elect_qfzp" hidden>
+        <div class="two">
+          <div class="field"><label>{{ t("Qualifying income") }} {{ i("Taxable income that is Qualifying Income under Cabinet Decision No. 100 of 2023. Taxed at 0%. The rest of taxable income is taxed at 9% with no AED 375,000 band.") }}</label><input type="number" name="qualifying_income" value="0" min="0" step="any"></div>
+          <div class="field"><label>{{ t("Non-qualifying revenue") }} {{ i("Count only revenue inside the de minimis test. Leave out the excluded revenue entered in the next box.") }}</label><input type="number" name="non_qualifying_revenue" value="0" min="0" step="any"></div>
+        </div>
+        <div class="field"><label>{{ t("Revenue left out of the de minimis test") }} {{ i("Revenue of a domestic or foreign Permanent Establishment, Free Zone property income taxed at 9% (commercial property let to non-Free Zone Persons, and any non-commercial property), and intellectual property income that is not Qualifying Income. Leave these amounts out of non-qualifying revenue too.") }}</label><input type="number" name="de_minimis_excluded_revenue" value="0" min="0" step="any"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="elect_small_business_relief"> {{ t("Elect Small Business Relief (revenue ≤ AED 3m, periods ending by 31 Dec 2029)") }} {{ i("Treats the business as having no taxable income for the period. Revenue must be AED 3,000,000 or less in this and every previous tax period. Not open to a Qualifying Free Zone Person or to a constituent company of a group with revenue of AED 3.15 billion or more.") }}</label>
+      <p class="small muted status-note" id="status-note" role="status" hidden></p>
+      <div class="sub" data-show-if="elect_small_business_relief" hidden>
+        <div class="field"><label>{{ t("Was revenue AED 3m or less in every previous tax period?") }} {{ i("The relief is lost for good once revenue in any tax period goes over AED 3,000,000, even if it later falls back.") }}</label>
+          <select name="prior_periods_within_threshold"><option value="unknown">{{ t("Not sure / first period") }}</option><option value="yes">{{ t("Yes, always within AED 3m") }}</option><option value="no">{{ t("No, a previous period exceeded AED 3m") }}</option></select></div>
+      </div>
+    </fieldset>
     <fieldset>
       <legend>{{ t("Core figures (AED)") }}</legend>
-      <div class="field"><label>{{ t("Accounting profit before tax") }} <span class="hint" title="Net profit per IFRS financial statements before any Corporate Tax charge">?</span></label><input type="number" name="accounting_profit" value="1500000" step="any"></div>
-      <div class="field"><label>{{ t("Revenue for the period") }} <span class="hint" title="Used for Small Business Relief (AED 3m) and the QFZP de minimis test">?</span></label><input type="number" name="revenue" value="12000000" step="any" min="0"></div>
+      <div class="field"><label>{{ t("Accounting profit before tax") }} {{ i("Net profit in the financial statements before any Corporate Tax charge. Enter a loss as a negative number.") }}</label><input type="number" name="accounting_profit" value="1500000" step="any"></div>
+      <div class="field"><label>{{ t("Revenue for the period") }} {{ i("Total revenue in the financial statements. Used for the Small Business Relief limit of AED 3,000,000 and for the Free Zone de minimis test.") }}</label><input type="number" name="revenue" value="12000000" step="any" min="0"></div>
     </fieldset>
-    <details class="refine" id="refine"><summary><span>{{ t("Refine") }}</span> <span class="refine-sub">{{ t("period, adjustments, losses, Free Zone, group") }}</span></summary>
-    <div class="field"><label>{{ t("Tax period end") }}</label><input type="date" name="period_end" value="2026-12-31"></div>
+    <details class="refine" id="refine"><summary><span>{{ t("Refine") }}</span> <span class="refine-sub">{{ t("period, adjustments, losses, interest") }}</span></summary>
+    <div class="field"><label>{{ t("Tax period end") }} {{ i("The last day of the tax period. It sets the filing deadline, and Small Business Relief only covers periods ending on or before 31 December 2029.") }}</label><input type="date" name="period_end" value="2026-12-31"></div>
+    <label class="check"><input type="checkbox" name="elect_realisation_basis"> {{ t("Realisation basis elected for unrealised gains and losses") }} {{ i("An election under Article 20(3) of the Corporate Tax Law: gains and losses are taxed when realised, not when booked. It is made in the first tax period and cannot normally be changed. Without it, unrealised gains stay in taxable income.") }}</label>
     <fieldset>
       <legend>{{ t("Reconciling items") }}</legend>
       <div class="two">
-        <div class="field"><label>{{ t("Non-deductible expenses") }}</label><input type="number" name="non_deductible_expenses" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Entertainment costs") }} <span class="hint" title="50% is disallowed">?</span></label><input type="number" name="entertainment_expenses" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Exempt income") }}</label><input type="number" name="exempt_income" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Unrealised capital gains") }}</label><input type="number" name="unrealised_gains_capital" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Non-deductible expenses") }} {{ i("Costs the law does not let you deduct, such as fines and penalties, bribes, dividends paid to owners, the Corporate Tax charge itself and donations to bodies that are not Qualifying Public Benefit Entities (Article 33). Added back to profit.") }}</label><input type="number" name="non_deductible_expenses" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Entertainment costs") }} {{ i("Meals, accommodation, transport and admission fees for entertaining customers, shareholders, suppliers or other business partners (Article 32). Enter the full cost: half is deductible, so 50% is added back.") }}</label><input type="number" name="entertainment_expenses" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Exempt income") }} {{ i("Income that Chapter Seven of the Corporate Tax Law exempts. It is deducted from profit. Each exemption has its own conditions, so check them before relying on it.") }}</label><input type="number" name="exempt_income" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Unrealised gains") }} {{ i("Gains booked in the accounts but not yet realised, including unrealised foreign exchange gains. Deducted only if the realisation basis is elected above, and only for assets and liabilities the election covers. Otherwise they stay in taxable income.") }}</label><input type="number" name="unrealised_gains_capital" value="0" min="0" step="any"></div>
       </div>
-      <div class="field"><label>{{ t("Other net adjustment (+ add back / − deduct)") }}</label><input type="number" name="other_adjustments" value="0" step="any"></div>
+      <div class="field"><label>{{ t("Other net adjustment (+ add back / − deduct)") }} {{ i("Any other adjustment to accounting profit not listed above, for example unrealised losses added back under the realisation basis. A positive figure raises taxable income; a negative figure lowers it.") }}</label><input type="number" name="other_adjustments" value="0" step="any"></div>
     </fieldset>
     <details class="adv"><summary>{{ t("Losses, interest and credits") }}</summary>
       <div class="two">
-        <div class="field"><label>{{ t("Brought-forward tax losses") }}</label><input type="number" name="brought_forward_losses" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Foreign tax credit") }}</label><input type="number" name="foreign_tax_credit" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Net interest expense") }}</label><input type="number" name="net_interest_expense" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Tax-EBITDA") }} <span class="hint" title="Leave blank to skip the 30% test">?</span></label><input type="number" name="tax_ebitda" value="" data-nullable="1" step="any"></div>
+        <div class="field"><label>{{ t("Brought-forward tax losses") }} {{ i("Tax losses from earlier periods. This calculator sets them against up to 75% of the period's taxable income and carries the rest forward.") }}</label><input type="number" name="brought_forward_losses" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Foreign tax credit") }} {{ i("Tax paid abroad on income that is also taxed here. This calculator caps the credit at the Corporate Tax due.") }}</label><input type="number" name="foreign_tax_credit" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("Net interest expense") }} {{ i("Interest expense less taxable interest income for the period (Article 30). Up to AED 12 million is deductible in full. Above that, the deduction is capped at the higher of AED 12 million and 30% of EBITDA.") }}</label><input type="number" name="net_interest_expense" value="0" min="0" step="any"></div>
+        <div class="field"><label>{{ t("EBITDA") }} {{ i("For the interest cap only, as set by Ministerial Decision No. 126 of 2023, Article 9: taxable income before this rule, plus net interest expense, plus depreciation and amortisation. It is not the EBITDA in your management accounts. Leave blank to skip the 30% test.") }}</label><input type="number" name="tax_ebitda" value="" data-nullable="1" step="any"></div>
       </div>
-    </details>
-    <details class="adv" id="free-zone"><summary>{{ t("Free Zone, Small Business Relief and group status") }}</summary>
-      <label class="check"><input type="checkbox" name="elect_small_business_relief"> {{ t("Elect Small Business Relief (revenue ≤ AED 3m, periods ending by 31 Dec 2029)") }}</label>
-      <div class="field"><label>{{ t("Was revenue AED 3m or less in every previous tax period?") }} <span class="hint" title="The relief is lost permanently once any period exceeds AED 3,000,000">?</span></label>
-        <select name="prior_periods_within_threshold"><option value="unknown">{{ t("Not sure / first period") }}</option><option value="yes">{{ t("Yes, always within AED 3m") }}</option><option value="no">{{ t("No, a previous period exceeded AED 3m") }}</option></select></div>
-      <label class="check"><input type="checkbox" name="is_free_zone_person"> {{ t("Free Zone Person") }}</label>
-      <label class="check"><input type="checkbox" name="elect_qfzp"> {{ t("Meets Qualifying Free Zone Person conditions") }}</label>
-      <div class="two">
-        <div class="field"><label>{{ t("Qualifying income") }}</label><input type="number" name="qualifying_income" value="0" min="0" step="any"></div>
-        <div class="field"><label>{{ t("Non-qualifying revenue") }} <span class="hint" title="{{ t("Count only revenue inside the de minimis test. Leave out the excluded revenue entered in the next box.") }}">?</span></label><input type="number" name="non_qualifying_revenue" value="0" min="0" step="any"></div>
-      </div>
-      <div class="field"><label>{{ t("Revenue left out of the de minimis test") }} <span class="hint" title="{{ t("Revenue of a domestic or foreign Permanent Establishment, Free Zone property income taxed at 9% (commercial property let to non-Free Zone Persons, and any non-commercial property), and intellectual property income that is not Qualifying Income. Leave these amounts out of non-qualifying revenue too.") }}">?</span></label><input type="number" name="de_minimis_excluded_revenue" value="0" min="0" step="any"></div>
-      <label class="check"><input type="checkbox" name="is_mne_constituent"> {{ t("Part of a multinational group") }}</label>
-      <div class="field"><label>{{ t("Group consolidated revenue (EUR)") }} <span class="hint" title="DMTT applies from EUR 750m">?</span></label><input type="number" name="mne_group_revenue_eur" value="0" min="0" step="any"></div>
     </details>
     </details>
     {% include "_scope_gate.html" %}
@@ -66,7 +78,38 @@
 {% endblock %}
 {% block scripts %}
 <script>
+// Status rules that the form enforces before anything is sent:
+//  - only a Free Zone Person can be a Qualifying Free Zone Person (Corporate Tax Law, Article 18);
+//  - a Qualifying Free Zone Person cannot elect Small Business Relief, and neither can a constituent company of a
+//    multinational group with consolidated revenue of AED 3.15 billion or more (Ministerial Decision No. 73 of 2023, Article 3).
+function syncStatus(form) {
+  const el = (n) => form.elements[n];
+  const mne = el('is_mne_constituent'), big = el('mne_group_revenue_at_least_aed_3_15bn'), fz = el('is_free_zone_person'),
+    q = el('elect_qfzp'), sbr = el('elect_small_business_relief'), note = document.getElementById('status-note');
+  const notes = [];
+  if (!fz.checked) q.checked = false;
+  if (q.checked && sbr.checked) sbr.checked = false;
+  q.disabled = !fz.checked || sbr.checked;
+  const groupBar = mne.checked && big.value !== 'no';
+  sbr.disabled = q.checked || groupBar;
+  if (sbr.disabled) sbr.checked = false;
+  if (q.disabled) q.checked = false;
+  if (fz.checked && sbr.checked) notes.push(tr('Qualifying Free Zone Person is switched off while Small Business Relief is elected: a Qualifying Free Zone Person cannot elect the relief.'));
+  if (q.checked) notes.push(tr('Small Business Relief is switched off: a Qualifying Free Zone Person cannot elect it.'));
+  else if (groupBar && big.value === 'yes') notes.push(tr('Small Business Relief is switched off: a constituent company of a group with consolidated revenue of AED 3.15 billion or more cannot elect it.'));
+  else if (groupBar) notes.push(tr('Small Business Relief is switched off until you confirm the group\'s consolidated revenue is below AED 3.15 billion.'));
+  note.textContent = notes.join(' '); note.hidden = !notes.length;
+  [q, sbr].forEach(c => c.closest('label').classList.toggle('is-off', c.disabled));
+  form.querySelectorAll('[data-show-if]').forEach(box => { box.hidden = !el(box.dataset.showIf).checked; });
+}
+(function () {
+  const form = document.getElementById('f');
+  // Capture phase, so the controls are settled before the calculator reads the form.
+  ['input', 'change'].forEach(ev => form.addEventListener(ev, () => syncStatus(form), true));
+  form.addEventListener('reset', () => setTimeout(() => syncStatus(form), 0));
+})();
 initCalc({
+  sync: syncStatus,
   form: 'f', contactUrl: '{{ site.contact_url }}', endpoint: '/api/v1/uae/corporate-tax',
   tiles: (o, c) => [
     ['Corporate Tax payable', fmtMoney(o.corporate_tax_payable, c)],

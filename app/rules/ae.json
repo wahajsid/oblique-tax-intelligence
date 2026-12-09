@@ -42,9 +42,9 @@
         "effective_from": "2023-06-01",
         "effective_to": null,
         "review_status": "verified_secondary",
-        "verification_note": "De minimis figures confirmed across multiple advisory sources citing Ministerial Decision No. 265 of 2023, reported as replaced by Ministerial Decisions No. 229 and 230 of 2025 with the same test. Confirm current decision text.",
-        "source_reference": "Cabinet Decision No. 100 of 2023; Ministerial Decision No. 265 of 2023 (replaced 2025)",
-        "source_url": "https://www.pwc.com/m1/en/services/tax/me-tax-legal-news/2023/cabinet-ministerial-decisions-release-corporate-tax-rules-for-free-zones.html",
+        "verification_note": "Read in the official text on 9 December 2026: rates in Article 3(2) of Federal Decree-Law No. 47 of 2022; revenue left out of the test in Article 4(3) of Cabinet Decision No. 100 of 2023; the 5% and AED 5,000,000 limits in Article 3, and the loss of status for the period and the next four in Article 5(2), of Ministerial Decision No. 229 of 2025, which repealed Ministerial Decision No. 265 of 2023 with effect from 1 June 2023. Review status left for the tax team to change.",
+        "source_reference": "Federal Decree-Law No. 47 of 2022, Art. 3(2) and 18; Cabinet Decision No. 100 of 2023; Ministerial Decision No. 229 of 2025",
+        "source_url": "https://mof.gov.ae/wp-content/uploads/2025/09/EN-Ministerial-Decision-No.-229-of-2025-Regarding-Qualifying-Activities-and-Excluded-Activities.pdf",
         "parameters": {
           "qualifying_income_rate": 0.0,
           "non_qualifying_rate": 0.09,
@@ -67,7 +67,7 @@
       },
       "interest_deduction_limitation": {
         "rule_id": "ae.ct.interest_limitation",
-        "description": "Net interest expenditure is deductible up to the greater of 30% of tax-EBITDA or AED 12,000,000 (safe harbour). Excess carried forward up to 10 periods.",
+        "description": "Net interest expenditure is deductible up to the greater of 30% of EBITDA (taxable income before the rule, plus net interest expenditure, depreciation and amortisation) or AED 12,000,000. Excess carried forward up to 10 periods.",
         "effective_from": "2023-06-01",
         "effective_to": null,
         "review_status": "verified",
