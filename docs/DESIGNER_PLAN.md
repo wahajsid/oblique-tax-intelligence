@@ -198,5 +198,6 @@ The exact text, the three calculator changes and the tests are in `docs/WEBSITE_
 | --- | --- |
 | Every tax tool row, line and link | `docs/DESIGNER_NOTES.md` in the tax tools repository |
 | Tax accuracy corrections to existing pages and quick calculators | `docs/WEBSITE_CORRECTIONS.md` in the tax tools repository |
+| Updated `llms.txt` for the main site, the page list that AI assistants read | `docs/WEBSITE_LLMS.md` in the tax tools repository |
 | Game boxes, sizes and troubleshooting | `docs/FRAMER.md` in the game repository |
 | Design direction for the tax tools | `docs/DESIGN_DIRECTION.md` in the tax tools repository |
